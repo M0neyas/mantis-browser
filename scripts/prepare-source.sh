@@ -252,14 +252,22 @@ fi
 # Ikony s logem LibreWolfu / Firefoxu v UI → kudlanka (pravidlo Storu 10.1.1, známka Firefoxu):
 #  - sidebar/librewolf.svg = chrome://browser/skin/sidebar/firefox.svg (jar.inc.mn): Nastavení →
 #    O aplikaci, Vzhled, Jazyky, nabídka postranního panelu; sidebar/firefox.svg pro jistotu taky
-#  - preferences/category-librewolf.svg: sekce Mantis Browser v Nastavení
+#  - preferences/category-librewolf.svg: sekce Mantis Browser v Nastavení (LibreWolf 161.0.1-1
+#    vlastní sekci v Nastavení zrušil – pak ikona není a nic na ni neodkazuje)
 #  - icons/window-firefox.svg (okno s logem Firefoxu): Nastavení → Domů, nová karta
 #  - aboutdebugging-firefox-librewolf.svg: about:debugging → „Tento Mantis Browser“
-for f in browser/themes/shared/sidebar/librewolf.svg browser/themes/shared/sidebar/firefox.svg \
-         browser/themes/shared/preferences/category-librewolf.svg; do
+for f in browser/themes/shared/sidebar/librewolf.svg browser/themes/shared/sidebar/firefox.svg; do
   [ -f "$SRC_DIR/$f" ] || die "chybí $f – změnily se ikony LibreWolfu?"
   cp "$REPO_DIR/branding/logo-mono.svg" "$SRC_DIR/$f"
 done
+category_icon=browser/themes/shared/preferences/category-librewolf.svg
+if [ -f "$SRC_DIR/$category_icon" ]; then
+  cp "$REPO_DIR/branding/logo-mono.svg" "$SRC_DIR/$category_icon"
+elif grep -rqs "category-librewolf" "$SRC_DIR/browser/themes/shared/jar.inc.mn" "$SRC_DIR/browser/components/preferences"; then
+  die "chybí $category_icon, ale Nastavení na ni odkazuje – změnily se ikony LibreWolfu?"
+else
+  echo "    LibreWolf už nemá vlastní sekci v Nastavení – ikona sekce se nemění"
+fi
 [ -f "$SRC_DIR/browser/themes/shared/icons/window-firefox.svg" ] || die "chybí icons/window-firefox.svg"
 cp "$REPO_DIR/branding/window.svg" "$SRC_DIR/browser/themes/shared/icons/window-firefox.svg"
 [ -f "$SRC_DIR/devtools/client/themes/images/aboutdebugging-firefox-librewolf.svg" ] || die "chybí aboutdebugging-firefox-librewolf.svg"
