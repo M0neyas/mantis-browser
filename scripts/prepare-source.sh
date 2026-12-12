@@ -403,12 +403,12 @@ fi
 # ---------------------------------------------------------------------------
 info "7/7 mozconfig pro Windows"
 winmoz="$WORK_DIR/download/windows.mozconfig"
-got=""
-for url in "${BSYS6_RAW_URLS[@]}"; do
-  if curl -fsSL -o "$winmoz" "$url"; then got="$url"; break; fi
-done
-[ -n "$got" ] || die "nepodařilo se stáhnout windows.mozconfig z bsys6"
-[ "$got" = "${BSYS6_RAW_URLS[0]}" ] || warn "windows.mozconfig stažen z větve master, ne z tagu $LW_VERSION"
+[[ "$BSYS6_MOZCONFIG_SHA256" =~ ^[0-9a-f]{64}$ ]] \
+  || die "v config.sh chybí BSYS6_MOZCONFIG_SHA256 (scripts/check-update.sh --apply ho doplní)"
+curl -fsSL --retry 3 -o "$winmoz" "$BSYS6_MOZCONFIG_URL" \
+  || die "nepodařilo se stáhnout windows.mozconfig z tagu $LW_VERSION ($BSYS6_MOZCONFIG_URL)"
+[ "$(sha256sum "$winmoz" | awk '{print $1}')" = "$BSYS6_MOZCONFIG_SHA256" ] \
+  || die "SHA-256 windows.mozconfig nesedí s BSYS6_MOZCONFIG_SHA256 v config.sh – soubor na serveru se změnil, nepokračujte a zkontrolujte bsys6"
 {
   printf '\n# ---------- Windows x86_64 (bsys6 assets/windows.mozconfig) ----------\n'
   echo "ac_add_options --target=x86_64-pc-windows-msvc"

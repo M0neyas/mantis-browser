@@ -23,21 +23,24 @@ LW_SIGNING_KEY_FPR="662E3CDD6FE329002D0CA5BB40339DD82B12EF16"
 # Prázdný = build bez ověřování podpisu (aktualizace jen odkazem na stránku ke stažení).
 # Soukromý klíč nikdy do repozitáře – leží jen u vydavatele (~/.config/mantis/release-key.pem).
 MANTIS_RELEASE_PUBKEY="IzYr0mAy25gKYJtc2RS4Tx5UwvyVQZSCaMWRUqhUVvg="
-# windows.mozconfig z buildovacího systému LibreWolfu (bsys6), stejná verze
-BSYS6_RAW_URLS=(
-  "$LW_FORGE/librewolf/bsys6/raw/tag/$LW_VERSION/assets/windows.mozconfig"
-  "$LW_FORGE/librewolf/bsys6/raw/branch/master/assets/windows.mozconfig"
-)
-# Docker image se všemi nástroji pro cross-compilaci na Windows
-BSYS6_IMAGE="librewolf.dev/librewolf/bsys6:windows"
+# windows.mozconfig z buildovacího systému LibreWolfu (bsys6), jen z tagu stejné verze.
+# Připojí se k mozconfig, který mach spouští jako shell – proto se ověřuje proti SHA-256
+# zapsanému tady (check-update.sh --apply ho aktualizuje spolu s LW_VERSION), ne jen přes HTTPS.
+BSYS6_MOZCONFIG_URL="$LW_FORGE/librewolf/bsys6/raw/tag/$LW_VERSION/assets/windows.mozconfig"
+BSYS6_MOZCONFIG_SHA256="e2b81a37af4a570b5a78d858ecaa291c52526602cde54633f705fedcc700fa2b"
+# Docker image se všemi nástroji pro cross-compilaci na Windows. Připnutý digestem: tag
+# „windows“ se mění, digest ne. Nový digest: scripts/check-update.sh --pin-images
+BSYS6_IMAGE="librewolf.dev/librewolf/bsys6:windows@sha256:7f891d14160f00faddb5a723c78ef4092b1c0c8fa4f0b5333e7796bbcf073285"
 
 # VPN: wireproxy (WireGuard → SOCKS5), binárka pro Windows z GitHub releases
 WIREPROXY_VERSION="v1.1.3"
 WIREPROXY_URL="https://github.com/windtf/wireproxy/releases/download/$WIREPROXY_VERSION/wireproxy_windows_amd64.tar.gz"
 WIREPROXY_LICENSE_URL="https://raw.githubusercontent.com/windtf/wireproxy/$WIREPROXY_VERSION/LICENSE"
 WIREPROXY_SHA256="bce041ea9fe0f8a3351301dcbe29cdf6a523bb25cf9c62f17ebb5699a8051d0f"
-# Docker image s Go pro kompilaci VPN pomocníka (vpn/host)
-GO_IMAGE="golang:1"
+# Docker image s Go pro kompilaci VPN pomocníka (vpn/host), připnutý digestem.
+# Opravy bezpečnostních chyb ve standardní knihovně Go se do pomocníka dostanou jen novým
+# překladem – před vydáním spusťte scripts/check-update.sh --pin-images (posune na nejnovější Go 1.x).
+GO_IMAGE="golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb"
 
 # Názvy – interní názvy bez mezer (exe, profil), zobrazovaný název s mezerou.
 APP_NAME="mantis"                 # mantis.exe, %APPDATA%\mantis

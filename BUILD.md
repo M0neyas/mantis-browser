@@ -155,7 +155,8 @@ Kdo Mantis sestavuje, může si v **Nastavení Mantis → Aktualizace** zapnout
 ```bash
 cd ~/mantis-browser
 git pull
-./scripts/check-update.sh --apply   # přepne LW_VERSION, LW_SOURCE_SHA256 a MANTIS_RELEASE=1 v config.sh
+./scripts/check-update.sh --apply   # přepne LW_VERSION, LW_SOURCE_SHA256, BSYS6_MOZCONFIG_SHA256 a MANTIS_RELEASE=1 v config.sh
+./scripts/check-update.sh --pin-images   # (občas, před vydáním) nové digesty BSYS6_IMAGE a GO_IMAGE
 ./scripts/prepare-source.sh
 ./scripts/build.sh
 ```
@@ -163,7 +164,13 @@ git pull
 `prepare-source.sh` ověřuje zdrojový balík proti **`LW_SOURCE_SHA256` zapsanému
 v `config.sh`** (ne jen proti součtu ze stejného serveru). `check-update.sh --apply`
 nový součet zjistí, ověří stažením balíku a zapíše – při commitu zkontrolujte, že
-diff `config.sh` mění jen verzi a součet.
+diff `config.sh` mění jen verzi a součty.
+
+Stejně je připnuto všechno ostatní, co se při buildu stahuje: `windows.mozconfig`
+z bsys6 (jen z tagu verze, proti `BSYS6_MOZCONFIG_SHA256`; `--apply` vypíše jeho
+změny proti minulé verzi), wireproxy (`WIREPROXY_SHA256`) a oba Docker image
+(`BSYS6_IMAGE` a `GO_IMAGE` digestem `@sha256:…`). Opravy standardní knihovny Go se
+do VPN pomocníka dostanou jen po `--pin-images` a novém buildu.
 
 ## Vydání vlastního buildu
 
@@ -218,7 +225,7 @@ profil a data zůstávají v `%APPDATA%\mantis`.
 | `scripts/make-icons.sh` | z `branding/logo.svg` vyrobí PNG/ICO ikony a z `branding/installer-*.svg` obrázky instalátoru |
 | `scripts/build.sh` | `mach build` + `mach package-multi-locale` + přibalení VPN + instalátor, vše v Dockeru; s `--msix` i balíček pro Microsoft Store |
 | `scripts/package-vpn.sh` | zkompiluje VPN pomocníka (Go v Dockeru), stáhne a ověří wireproxy – volá ho `build.sh` |
-| `scripts/check-update.sh` | zjistí nejnovější LibreWolf, s `--apply` přepne `LW_VERSION` a zapíše `LW_SOURCE_SHA256` |
+| `scripts/check-update.sh` | zjistí nejnovější LibreWolf, s `--apply` přepne `LW_VERSION` a zapíše `LW_SOURCE_SHA256` a `BSYS6_MOZCONFIG_SHA256`; s `--pin-images` připne Docker image na aktuální digest |
 | `scripts/update-eshop-list.sh` | stáhne seznam rizikových e-shopů ČOI do `extension/eshops/coi-risky.txt` – spouštět před každým vydáním a commitnout |
 | `scripts/check-i18n.js` | kontrola překladů rozšíření (`node scripts/check-i18n.js`): stejné klíče v češtině i angličtině, použité klíče existují, žádný český text napevno v kódu |
 | `scripts/release-key.sh` | vytvoří klíč Ed25519 pro podpis vydání a vypíše veřejný klíč |

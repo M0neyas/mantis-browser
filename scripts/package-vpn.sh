@@ -12,9 +12,9 @@ rm -rf "$vpn_out"
 mkdir -p "$vpn_out"
 
 info "VPN: kompiluji pomocníka mantis-vpn.exe ($GO_IMAGE)"
-# --pull always: vždy nejnovější Go 1.x – opravy bezpečnostních chyb ve standardní knihovně Go
-# se do pomocníka dostanou jen novým překladem (bez toho by Docker použil starý uložený obraz)
-docker run --rm --pull always \
+# GO_IMAGE je připnutý digestem (config.sh) – Docker použije přesně ten obraz, i kdyby někdo
+# změnil tag. Novější Go (opravy standardní knihovny): scripts/check-update.sh --pin-images
+docker run --rm \
   -v "$REPO_DIR/vpn/host":/src:ro -v "$vpn_out":/out -w /src \
   -e GOOS=windows -e GOARCH=amd64 -e CGO_ENABLED=0 -e GOFLAGS=-trimpath \
   -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
