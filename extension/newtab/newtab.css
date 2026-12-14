@@ -1,39 +1,15 @@
+/* Barvy a zaoblení: ../tokens.css */
 :root {
-  --bg: #f6f7f6;
-  --fg: #1a2e22;
-  --muted: #5b6b61;
-  --field: #ffffff;
-  --field-border: rgb(0 0 0 / 0.08);
-  --tile: rgb(0 0 0 / 0.04);
-  --tile-hover: rgb(0 0 0 / 0.08);
-  --accent: #22c55e;
-  --accent-soft: rgb(34 197 94 / 0.14);
-  --accent-fg: #166534;
-  color-scheme: light dark;
+  --tile: var(--hover);
+  --tile-hover: var(--hover-strong);
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1b22;
-    --fg: #ecefed;
-    --muted: #a3ada7;
-    --field: #2b2a33;
-    --field-border: rgb(255 255 255 / 0.08);
-    --tile: rgb(255 255 255 / 0.05);
-    --tile-hover: rgb(255 255 255 / 0.1);
-    --accent-soft: rgb(34 197 94 / 0.18);
-    --accent-fg: #86efac;
-  }
-}
-
-* { box-sizing: border-box; }
 
 html, body {
   height: 100%;
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 14px/1.4 system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: 14px/1.4 var(--font);
 }
 
 main {
@@ -117,18 +93,17 @@ main:has(#clock:not([hidden])) .logo {
   display: grid;
   place-items: center;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color var(--ease), color var(--ease);
 }
 
 #settings:hover,
 #settings:focus-visible {
   background: var(--tile-hover);
   color: var(--fg);
-  outline: none;
 }
 
 #settings svg {
@@ -166,22 +141,24 @@ main:has(#clock:not([hidden])) .logo {
   width: 100%;
   height: 48px;
   padding: 0 18px 0 44px;
-  border: 1px solid var(--field-border);
-  border-radius: 14px;
-  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
   color: var(--fg);
   font: inherit;
   font-size: 15px;
   outline: none;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06);
-  transition: box-shadow 140ms ease, border-color 140ms ease;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--ease), border-color var(--ease);
 }
 
 #query::placeholder { color: var(--muted); }
 
+#query:hover { border-color: var(--line-strong); }
+
 #query:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft), 0 6px 20px rgb(0 0 0 / 0.08);
+  box-shadow: var(--ring), var(--shadow-md);
 }
 
 /* ---------- Našeptávač ---------- */
@@ -195,10 +172,10 @@ main:has(#clock:not([hidden])) .logo {
   margin: 0;
   padding: 6px;
   list-style: none;
-  border: 1px solid var(--field-border);
-  border-radius: 14px;
-  background: var(--field);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.16);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
 }
 
 .suggestion {
@@ -206,9 +183,11 @@ main:has(#clock:not([hidden])) .logo {
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 9px;
+  border-radius: var(--r-md); /* 14 − 6 px odsazení seznamu */
   cursor: pointer;
 }
+
+.suggestion:hover { background: var(--hover); }
 
 .suggestion[aria-selected] {
   background: var(--accent-soft);
@@ -254,7 +233,7 @@ main:has(#clock:not([hidden])) .logo {
 }
 
 #stats b {
-  color: var(--accent-fg);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -283,28 +262,29 @@ body.wallpaper #stats {
   align-items: center;
   gap: 8px;
   padding: 14px 6px 10px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   color: inherit;
   text-decoration: none;
-  transition: background-color 140ms ease;
+  transition: background-color var(--ease);
 }
 
 .site:hover,
 .site:focus-visible {
   background: var(--tile-hover);
-  outline: none;
 }
+
+.site:hover .site-title { color: var(--fg); }
 
 .site-icon {
   width: 40px;
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--tile);
   font-size: 17px;
   font-weight: 600;
-  color: var(--accent-fg);
+  color: var(--accent-text);
   overflow: hidden;
 }
 
@@ -320,6 +300,7 @@ body.wallpaper #stats {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
+  transition: color var(--ease);
 }
 
 /* ---------- Upozornění na novou verzi ---------- */
@@ -330,9 +311,9 @@ body.wallpaper #stats {
   bottom: 20px;
   translate: -50% 0;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent-soft);
-  color: var(--accent-fg);
+  color: var(--accent-text);
   font-size: 13px;
   text-decoration: none;
 }

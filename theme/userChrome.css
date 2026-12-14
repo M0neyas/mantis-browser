@@ -14,13 +14,15 @@
   --mb-chrome: var(--toolbar-bgcolor);
   --mb-radius: 10px;
   --mb-radius-small: 8px;
+  --mb-radius-xs: 6px; /* křížek na kartě, záložky */
   --mb-gap: 8px;
   --mb-navbar-width: 40vw; /* šířka levé části s adresou v jednořádkovém režimu */
   --mb-hover: color-mix(in srgb, currentColor 5%, transparent);
   --mb-selected: color-mix(in srgb, currentColor 9%, transparent);
   --mb-field: color-mix(in srgb, currentColor 8%, transparent);
   --mb-line: color-mix(in srgb, currentColor 10%, transparent);
-  --mb-ease: 140ms ease;
+  --mb-ease: 140ms cubic-bezier(0.2, 0, 0, 1);
+  --mb-shadow-pop: 0 8px 24px rgb(0 0 0 / 0.25); /* rozbalený adresní řádek, vysunuté lišty */
   --mb-accent: #22c55e; /* zelená z loga */
 
   /* Zelený akcent místo modré Windows: fokus, zaškrtávátka, přepínače */
@@ -172,9 +174,14 @@
   font-size: 12px !important;
 }
 
+/* Aktivní karta i bez barvy: o stupeň těžší písmo */
+.tabbrowser-tab:is([selected], [visuallyselected]) .tab-label {
+  font-weight: 500 !important;
+}
+
 /* Křížek zavření jen při najetí myší na kartu */
 .tab-close-button {
-  border-radius: 6px !important;
+  border-radius: var(--mb-radius-xs) !important;
   transition: opacity var(--mb-ease);
 }
 .tabbrowser-tab:not(:hover) .tab-close-button {
@@ -208,7 +215,7 @@
   background: var(--toolbar-field-focus-background-color) !important;
   outline: 2px solid color-mix(in srgb, var(--mb-accent) 65%, transparent) !important;
   outline-offset: -1px !important;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25) !important;
+  box-shadow: var(--mb-shadow-pop) !important;
 }
 
 /* Jako Safari: adresa uprostřed, dokud do řádku nekliknete */
@@ -286,7 +293,7 @@
     :root:not([customizing]) #urlbar-container:is(:hover, :focus-within, :has(#urlbar:is([focused], [open]))) :is(.urlbar-background, #urlbar-background) {
       background-color: var(--toolbar-field-background-color-focus, var(--toolbar-field-focus-background-color, Field)) !important;
       border-radius: var(--mb-radius) !important;
-      box-shadow: 0 6px 20px rgb(0 0 0 / 0.3) !important;
+      box-shadow: var(--mb-shadow-pop) !important;
     }
 
     /* Sbalený: místo obsahu jen lupa. Průhledné, ne visibility: hidden – pole musí jít zaměřit
@@ -344,11 +351,12 @@
 :root[mantisfocus]:not([inDOMFullscreen], [customizing]) #navigator-toolbox:is(:hover, :focus-within, :has([open])) {
   translate: 0 0;
   opacity: 1;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25) !important;
+  box-shadow: var(--mb-shadow-pop) !important;
   transition-delay: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root { --mb-ease: 0s; }
   :root[mantisfocus] #navigator-toolbox { transition-duration: 0s !important; }
 }
 
@@ -458,7 +466,7 @@
   font-size: 11.5px !important;
   padding: 2px 7px !important;
   margin-inline: 1px !important;
-  border-radius: 6px !important;
+  border-radius: var(--mb-radius-xs) !important;
 }
 
 #PersonalToolbar .bookmark-item .toolbarbutton-icon {

@@ -7,20 +7,20 @@
 
 .browsers button {
   padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--field);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--sunken);
   color: var(--fg);
   text-align: start;
 }
 
-.browsers button:hover { border-color: var(--accent); }
+.browsers button:hover { background: var(--hover-strong); }
 
 .browsers button.primary {
   margin-left: 0;
   border-color: transparent;
-  background: var(--accent-strong);
+  background: var(--button);
   color: #fff;
 }
 
-.browsers button.primary:hover { background: #15803d; }
+.browsers button.primary:hover { background: var(--button-hover); }

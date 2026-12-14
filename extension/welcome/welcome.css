@@ -1,20 +1,13 @@
-/* Doplňky ke stylům Nastavení Mantis (../settings/settings.css) */
+/* Doplňky ke stylům Nastavení Mantis (../settings/settings.css), barvy v ../tokens.css */
 
 header img { border-radius: 16px; }
 
-a { color: var(--accent-strong); }
+a {
+  color: var(--accent-text);
+  text-underline-offset: 2px;
+}
 
 .lead { margin: 0 4px 10px; }
-
-.badge {
-  flex: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgb(34 197 94 / 0.15);
-  color: var(--accent-strong);
-  font-size: 12.5px;
-  font-weight: 600;
-}
 
 .addon-icon {
   flex: none;
@@ -22,8 +15,8 @@ a { color: var(--accent-strong); }
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
-  background: rgb(34 197 94 / 0.12);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
   font-size: 18px;
 }
 
@@ -31,10 +24,5 @@ a { color: var(--accent-strong); }
 .option.addon > span:not(.addon-icon) { flex: 1; }
 
 .warn {
-  color: #b45309;
-}
-
-@media (prefers-color-scheme: dark) {
-  a, .badge { color: #4ade80; }
-  .warn { color: #fbbf24; }
+  color: var(--warn);
 }

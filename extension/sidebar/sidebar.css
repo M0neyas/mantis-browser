@@ -1,23 +1,7 @@
+/* Barvy a zaoblení: ../tokens.css */
 :root {
-  --bg: #f6f7f6;
-  --fg: #1a2e22;
-  --muted: #5b6b61;
-  --line: rgb(0 0 0 / 0.08);
-  --tile: rgb(0 0 0 / 0.05);
-  --tile-hover: rgb(0 0 0 / 0.1);
-  --accent: #22c55e;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1b22;
-    --fg: #ecefed;
-    --muted: #a3ada7;
-    --line: rgb(255 255 255 / 0.1);
-    --tile: rgb(255 255 255 / 0.06);
-    --tile-hover: rgb(255 255 255 / 0.12);
-  }
+  --tile: var(--hover);
+  --tile-hover: var(--hover-strong);
 }
 
 html, body {
@@ -33,7 +17,7 @@ body {
   grid-template-rows: minmax(0, 1fr);
   background: var(--bg);
   color: var(--fg);
-  font: 13px/1.4 system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: 13px/1.4 var(--font);
 }
 
 #rail {
@@ -54,12 +38,12 @@ body {
   height: 36px;
   padding: 0;
   border: none;
-  border-radius: 11px;
+  border-radius: var(--r-lg);
   background: var(--tile);
   color: var(--muted);
   font: 15px/1 inherit;
   cursor: pointer;
-  transition: background-color 120ms ease, box-shadow 120ms ease;
+  transition: background-color var(--ease), box-shadow var(--ease);
 }
 
 #rail button:hover {
@@ -145,11 +129,12 @@ iframe[hidden] {
 .notes-button {
   padding: 5px 10px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--tile);
   color: var(--fg);
   font: inherit;
   cursor: pointer;
+  transition: background-color var(--ease);
 }
 
 .notes-button:hover {
@@ -158,11 +143,7 @@ iframe[hidden] {
 
 .notes-button.danger {
   margin-inline-start: auto;
-  color: #dc2626;
-}
-
-@media (prefers-color-scheme: dark) {
-  .notes-button.danger { color: #f87171; }
+  color: var(--danger);
 }
 
 .notes-list {
@@ -180,7 +161,7 @@ iframe[hidden] {
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--fg);
   font: inherit;
@@ -222,7 +203,7 @@ iframe[hidden] {
 .notes-source {
   overflow: hidden;
   min-width: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -286,7 +267,7 @@ iframe[hidden] {
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--tile);
 }
 
@@ -335,16 +316,12 @@ iframe[hidden] {
 
 .perf-hint[hidden] { display: none; }
 
-.perf-hint.warn { color: #dc2626; }
-
-@media (prefers-color-scheme: dark) {
-  .perf-hint.warn { color: #f87171; }
-}
+.perf-hint.warn { color: var(--danger); }
 
 .perf select {
   padding: 5px 8px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
@@ -357,10 +334,10 @@ iframe[hidden] {
   width: 36px;
   height: 20px;
   margin: 0;
-  border-radius: 10px;
-  background: var(--tile-hover);
+  border-radius: var(--r-pill);
+  background: var(--track-off);
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color var(--ease);
 }
 
 .perf input.switch::after {
@@ -373,10 +350,10 @@ iframe[hidden] {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: translate 150ms ease;
+  transition: translate var(--ease);
 }
 
-.perf input.switch:checked { background: var(--accent); }
+.perf input.switch:checked { background: var(--accent-solid); }
 .perf input.switch:checked::after { translate: 16px 0; }
 
 .perf :focus-visible {

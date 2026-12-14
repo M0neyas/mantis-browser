@@ -1,35 +1,12 @@
-:root {
-  --bg: #ffffff;
-  --fg: #1a2e22;
-  --muted: #5b6b61;
-  --line: rgb(0 0 0 / 0.1);
-  --field: #f6f7f6;
-  --accent: #22c55e;
-  --accent-strong: #16a34a;
-  --danger: #dc2626;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #2b2a33;
-    --fg: #ecefed;
-    --muted: #a3ada7;
-    --line: rgb(255 255 255 / 0.12);
-    --field: #1c1b22;
-    --danger: #f87171;
-  }
-}
-
-* { box-sizing: border-box; }
+/* Barvy a zaoblení: ../tokens.css */
 
 body {
   width: 340px;
   margin: 0;
   padding: 14px 16px 16px;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--fg);
-  font: 13px/1.45 system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: 13px/1.45 var(--font);
 }
 
 body.tab {
@@ -44,7 +21,7 @@ header {
   margin-bottom: 12px;
 }
 
-header img { border-radius: 6px; }
+header img { border-radius: var(--r-sm); }
 
 h1 {
   margin: 0;
@@ -66,18 +43,18 @@ p { margin: 0 0 10px; }
 }
 
 code {
-  font: 12px ui-monospace, Consolas, monospace;
+  font: 12px var(--font-mono);
 }
 
 textarea {
   width: 100%;
   height: 150px;
   padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--field);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--sunken);
   color: var(--fg);
-  font: 11.5px/1.4 ui-monospace, Consolas, monospace;
+  font: 11.5px/1.4 var(--font-mono);
   resize: vertical;
   outline: none;
 }
@@ -85,7 +62,7 @@ textarea {
 textarea:focus,
 textarea.drag {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgb(34 197 94 / 0.18);
+  box-shadow: var(--ring);
 }
 
 .row {
@@ -104,28 +81,26 @@ button.primary {
   margin-left: auto;
   padding: 6px 14px;
   border: none;
-  border-radius: 8px;
-  background: var(--accent-strong);
+  border-radius: var(--r-md);
+  background: var(--button);
   color: #fff;
   font-weight: 600;
+  transition: background-color var(--ease);
 }
 
-button.primary:hover { background: #15803d; }
+button.primary:hover { background: var(--button-hover); }
 button:disabled { opacity: 0.5; cursor: default; }
 
 button.link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent-strong);
+  color: var(--accent-text);
+  text-underline-offset: 2px;
 }
 
 button.link:hover { text-decoration: underline; }
 button.danger { color: var(--danger); margin-left: auto; }
-
-@media (prefers-color-scheme: dark) {
-  button.link { color: #4ade80; }
-}
 
 /* ---------- Přepínač ---------- */
 
@@ -148,9 +123,9 @@ button.danger { color: var(--danger); margin-left: auto; }
   position: relative;
   width: 46px;
   height: 26px;
-  border-radius: 13px;
-  background: var(--line);
-  transition: background-color 150ms ease;
+  border-radius: var(--r-pill);
+  background: var(--track-off);
+  transition: background-color var(--ease);
 }
 
 .thumb {
@@ -162,10 +137,10 @@ button.danger { color: var(--danger); margin-left: auto; }
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: translate 150ms ease;
+  transition: translate var(--ease);
 }
 
-.switch input:checked + .track { background: var(--accent); }
+.switch input:checked + .track { background: var(--accent-solid); }
 .switch input:checked + .track .thumb { translate: 20px 0; }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 

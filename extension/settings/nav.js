@@ -3,15 +3,34 @@
 // (section[data-category]). Adresa #kategorie nebo #id-sekce (odkazy z panelu, VPN, prostorů)
 // otevře správnou kategorii a sjede na sekci. Hledání ukáže odpovídající volby ze všech kategorií.
 
+// Ikony: tahy 24×24 ve stylu ozubeného kola na nové kartě (tloušťka 1,8, kulaté konce)
 const CATEGORIES = [
-  { id: "general", icon: "🧭" },
-  { id: "appearance", icon: "🎨" },
-  { id: "tabs", icon: "🗂️" },
-  { id: "performance", icon: "⚡" },
-  { id: "privacy", icon: "🛡️" },
-  { id: "vpn", icon: "🔒" },
-  { id: "web", icon: "🧰" },
+  { id: "general", icon: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M15.5 8.5l-2 5-5 2 2-5z" }]] },
+  { id: "appearance", icon: [
+    ["path", { d: "M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.5 0-.4-.2-.8-.5-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.8-9-7.8z" }],
+    ["circle", { cx: 7.5, cy: 11, r: 1 }], ["circle", { cx: 10.5, cy: 7.5, r: 1 }], ["circle", { cx: 15, cy: 8, r: 1 }]] },
+  { id: "tabs", icon: [["rect", { x: 3, y: 8, width: 18, height: 12, rx: 2 }], ["path", { d: "M6 4.5h12" }]] },
+  { id: "performance", icon: [["path", { d: "M13 3 5 14h6l-1 7 8-11h-6z" }]] },
+  { id: "privacy", icon: [["path", { d: "M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6z" }]] },
+  { id: "vpn", icon: [["rect", { x: 5, y: 11, width: 14, height: 10, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]] },
+  { id: "web", icon: [["circle", { cx: 12, cy: 12, r: 9 }],
+    ["path", { d: "M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z" }]] },
 ];
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function navIcon(shapes) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "nav-icon");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  for (const [tag, attrs] of shapes) {
+    const shape = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) shape.setAttribute(name, value);
+    svg.append(shape);
+  }
+  return svg;
+}
 
 const navList = document.getElementById("nav-list");
 const search = document.getElementById("settings-search");
@@ -24,11 +43,7 @@ for (const category of CATEGORIES) {
   button.className = "nav-item";
   button.dataset.category = category.id;
   button.setAttribute("role", "tab");
-  const icon = document.createElement("span");
-  icon.className = "nav-icon";
-  icon.textContent = category.icon;
-  icon.setAttribute("aria-hidden", "true");
-  button.append(icon, t(`settings_cat_${category.id}`));
+  button.append(navIcon(category.icon), t(`settings_cat_${category.id}`));
   button.addEventListener("click", () => {
     search.value = "";
     showCategory(category.id);
