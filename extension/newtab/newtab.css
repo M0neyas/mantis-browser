@@ -22,13 +22,41 @@ main {
   padding: 24px 16px 12vh;
 }
 
-/* Jemné zelené pozadí v barvě loga (Nastavení Mantis → Zelené pozadí) */
+/* Zelené pozadí v barvě loga (Nastavení Mantis → Zelené pozadí). Odstín a sílu záře
+   nastavuje newtab.js podle denní doby (--sky-hue, --sky-a, --sky-warm). */
+body {
+  --sky-hue: 142;
+  --sky-a: 0.2;
+  --sky-warm: 0;
+}
+
 body.tinted {
+  background: var(--bg);
+  isolation: isolate;
+}
+
+body.tinted::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
   background:
-    radial-gradient(1100px 520px at 50% -12%, rgb(34 197 94 / 0.16), transparent 70%),
-    radial-gradient(700px 400px at 100% 110%, rgb(22 101 52 / 0.1), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+    radial-gradient(48% 42% at 50% 0%, hsl(var(--sky-hue) 70% 45% / var(--sky-a)), transparent 72%),
+    radial-gradient(36% 34% at 96% 100%, hsl(var(--sky-hue) 64% 28% / calc(var(--sky-a) * 0.7)), transparent 72%),
+    radial-gradient(30% 30% at 4% 92%, hsl(36 90% 55% / var(--sky-warm)), transparent 70%);
+  transition: background 1.2s linear;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* záře se pomalu přelévá; na skryté kartě stojí */
+  body.tinted::before { animation: sky-drift 48s ease-in-out infinite alternate; }
+  body.asleep::before { animation-play-state: paused; }
+}
+
+@keyframes sky-drift {
+  from { translate: -2% 0; scale: 1; }
+  to { translate: 2% 1.5%; scale: 1.06; }
 }
 
 /* Vlastní tapeta (Nastavení Mantis → Nová karta → Tapeta) – obrázek nastaví newtab.js */
@@ -75,6 +103,19 @@ main:has(#clock:not([hidden])) .logo {
   font-size: 88px;
   font-weight: 300;
   line-height: 1;
+  /* vyjíždějící číslice se ořízne o hranu řádku */
+  overflow: hidden;
+  padding-block: 0.04em;
+}
+
+#time span { display: inline-block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #time .roll { animation: digit-roll var(--dur-slow) var(--ease-out); }
+}
+
+@keyframes digit-roll {
+  from { translate: 0 0.6em; opacity: 0; filter: blur(3px); }
 }
 
 #date {
@@ -196,12 +237,32 @@ main:has(#clock:not([hidden])) .logo {
   background: var(--accent-soft);
 }
 
+.suggestion[aria-selected] .suggestion-icon { color: var(--accent-text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #suggestions.opening { animation: drop-open var(--dur) var(--ease-out); transform-origin: top; }
+}
+
+@keyframes drop-open {
+  from { opacity: 0; translate: 0 -4px; scale: 1 0.97; }
+}
+
 .suggestion-icon {
   display: flex;
   flex: none;
   justify-content: center;
   width: 20px;
-  font-size: 14px;
+  color: var(--muted);
+}
+
+.suggestion-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .suggestion-icon img {
@@ -228,16 +289,101 @@ main:has(#clock:not([hidden])) .logo {
 
 /* ---------- Statistiky ochrany (../stats.js) ---------- */
 
+#status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin-top: -12px;
+}
+
+#status:not(:has(> :not([hidden]))) { display: none; }
+
 #stats {
-  margin: -12px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 13px;
   text-align: center;
 }
 
 #stats b {
+  display: inline-block;
+  min-width: 2ch;
   color: var(--accent-text);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #stats b.bump { animation: bump var(--dur-slow) var(--ease-out); }
+}
+
+@keyframes bump {
+  40% { scale: 1.18; }
+}
+
+/* ---------- VPN jedním klikem ---------- */
+
+#vpn-chip {
+  --dot: var(--track-off);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--ease), background-color var(--ease), color var(--ease);
+}
+
+#vpn-chip:hover { border-color: var(--field-border); }
+#vpn-chip:active { background: var(--sunken); }
+
+#vpn-chip[data-state="on"] {
+  --dot: var(--ok);
+  border-color: color-mix(in srgb, var(--accent-edge), transparent 45%);
+  background: color-mix(in srgb, var(--surface), var(--accent) 10%);
+}
+
+#vpn-chip[data-state="waiting"],
+#vpn-chip[data-state="blocked"] { --dot: var(--pending); }
+#vpn-chip[data-state="blocked"] { color: var(--pending); }
+
+.vpn-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+/* rozsvícení po připojení a pulz při čekání na tunel */
+.vpn-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--dot);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #vpn-chip[data-state="waiting"] .vpn-dot::after { animation: pulse 1.2s var(--ease-out) infinite; }
+  #vpn-chip[data-state="on"] .vpn-dot::after { animation: pulse 0.7s var(--ease-out) 1; }
+  #vpn-chip:active { scale: 0.97; }
+}
+
+@keyframes pulse {
+  from { opacity: 0.7; scale: 0.6; }
+  to { opacity: 0; scale: 1.6; }
 }
 
 body.wallpaper #stats {
@@ -259,6 +405,11 @@ body.wallpaper #stats {
   #sites { grid-template-columns: repeat(3, 88px); }
 }
 
+.tile {
+  position: relative;
+  border-radius: var(--r-lg);
+}
+
 .site {
   display: flex;
   flex-direction: column;
@@ -271,12 +422,77 @@ body.wallpaper #stats {
   transition: background-color var(--ease);
 }
 
-.site:hover,
+.tile:hover .site,
 .site:focus-visible {
   background: var(--tile-hover);
 }
 
-.site:hover .site-title { color: var(--fg); }
+.tile:hover .site-title { color: var(--fg); }
+
+.tile:hover .site-icon,
+.site:focus-visible .site-icon {
+  border-color: var(--accent-edge);
+}
+
+.site:active .site-icon { background: var(--accent-soft); }
+
+/* skrýt dlaždici: × v rohu, jen při najetí nebo fokusu */
+.site-hide {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast), background-color var(--ease), color var(--ease);
+}
+
+.site-hide svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.tile:hover .site-hide,
+.tile:focus-within .site-hide { opacity: 1; }
+.site-hide:hover { background: var(--surface); color: var(--fg); }
+
+.tile.dragging .site {
+  opacity: 0.4;
+  outline: 1px dashed var(--field-border);
+  outline-offset: -1px;
+}
+
+.tile[draggable="true"] { cursor: grab; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #sites.arriving .tile {
+    animation: tile-in var(--dur-slow) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 28ms);
+  }
+  .tile.leaving { animation: tile-out 150ms var(--ease-in) forwards; }
+  .tile:hover .site-icon img { scale: 1.08; }
+  .site-icon img { transition: scale var(--dur) var(--ease-out); }
+}
+
+@keyframes tile-in {
+  from { opacity: 0; translate: 0 6px; }
+}
+
+@keyframes tile-out {
+  to { opacity: 0; scale: 0.9; }
+}
 
 .site-icon {
   width: 40px;
@@ -324,3 +540,48 @@ body.wallpaper #stats {
 }
 
 #update:hover { text-decoration: underline; }
+
+/* ---------- Oznámení s Vrátit (skrytá dlaždice) ---------- */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-lg);
+  background: var(--rail);
+  color: var(--rail-fg);
+  font-size: 13px;
+  box-shadow: var(--shadow-lg);
+}
+
+#toast[hidden] { display: none; }
+
+#toast-undo {
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: #4ade80; /* světlá zeleň: na tmavé liště ≥ 4,5:1 */
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#toast-undo:hover { background: var(--rail-hover); }
+
+#toast.leaving { opacity: 0; transition: opacity 150ms var(--ease-in); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #toast:not(.leaving) { animation: toast-in var(--dur-slow) var(--ease-out); }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; translate: -50% 12px; }
+}
+
+body:has(#update:not([hidden])) #toast { bottom: 64px; }

@@ -63,13 +63,55 @@ function showCategory(id) {
       row.classList.remove("search-miss");
     }
   }
-  for (const button of navList.children) {
+  for (const button of navList.querySelectorAll("button.nav-item")) {
     const active = button.dataset.category === currentCategory;
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
   }
   document.getElementById("page-title").textContent = t(`settings_cat_${currentCategory}`);
+  moveIndicator();
+  replayEnter();
 }
+
+// Zelená deska pod aktivní kategorií – doklouže na nové místo (settings.css #nav-indicator)
+const indicator = document.createElement("span");
+indicator.id = "nav-indicator";
+indicator.setAttribute("aria-hidden", "true");
+navList.prepend(indicator);
+navList.classList.add("has-indicator");
+
+function moveIndicator() {
+  const active = navList.querySelector("button.nav-item.active");
+  indicator.hidden = !active;
+  if (!active) {
+    return;
+  }
+  indicator.style.translate = `0 ${active.offsetTop}px`;
+  indicator.style.height = `${active.offsetHeight}px`;
+  // první umístění bez animace, další přechody plynule
+  requestAnimationFrame(() => indicator.classList.add("ready"));
+}
+
+window.addEventListener("resize", moveIndicator);
+
+const mainEl = document.querySelector("main");
+let enteredOnce = false;
+
+function replayEnter() {
+  if (!enteredOnce) { // první zobrazení stránky bez animace
+    enteredOnce = true;
+    return;
+  }
+  mainEl.classList.remove("cat-enter");
+  void mainEl.offsetWidth;
+  mainEl.classList.add("cat-enter");
+}
+
+mainEl.addEventListener("animationend", event => {
+  if (event.target.parentElement === mainEl) {
+    mainEl.classList.remove("cat-enter");
+  }
+});
 
 // #vpn, #messengers… = sekce; #privacy… = kategorie
 function openFromHash() {
@@ -118,10 +160,11 @@ function runSearch() {
     any ||= hits > 0;
   }
   document.getElementById("search-empty").hidden = any;
-  for (const button of navList.children) {
+  for (const button of navList.querySelectorAll("button.nav-item")) {
     button.classList.remove("active");
     button.setAttribute("aria-selected", "false");
   }
+  moveIndicator();
 }
 
 search.addEventListener("input", runSearch);
@@ -133,3 +176,46 @@ search.addEventListener("keydown", event => {
 });
 window.addEventListener("hashchange", openFromHash);
 openFromHash();
+
+// ---------- Potvrzení uložení ----------
+// Volby se ukládají hned. Po skutečném zápisu do storage (i přepínače prefů – viz settings.js)
+// se u právě změněné volby na chvíli ukáže „Uloženo“; čtečkám to oznámí #saved-live.
+
+let changedRow = null;
+let changedAt = 0;
+const savedLive = document.createElement("p");
+savedLive.id = "saved-live";
+savedLive.className = "visually-hidden";
+savedLive.setAttribute("role", "status");
+document.body.append(savedLive);
+
+document.addEventListener("change", event => {
+  changedRow = event.target.closest?.(".option") || null;
+  changedAt = Date.now();
+}, true);
+
+function markSaved(row) {
+  const label = row.querySelector(":scope > span > b, :scope > label > b, :scope > span, :scope > label");
+  if (!label) {
+    return;
+  }
+  label.querySelector(".saved-mark")?.remove();
+  const mark = document.createElement("span");
+  mark.className = "saved-mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = '<svg viewBox="0 0 12 12"><path d="m2.5 6.4 2.3 2.3 4.7-5"/></svg>';
+  mark.append(t("settings_saved"));
+  label.append(mark);
+  savedLive.textContent = "";
+  requestAnimationFrame(() => { savedLive.textContent = t("settings_saved"); });
+  setTimeout(() => mark.classList.add("gone"), 1400);
+  setTimeout(() => mark.remove(), 1700);
+}
+
+browser.storage.onChanged.addListener(() => {
+  if (changedRow && Date.now() - changedAt < 3000 && changedRow.isConnected) {
+    const row = changedRow;
+    changedRow = null;
+    markSaved(row);
+  }
+});

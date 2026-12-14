@@ -26,6 +26,7 @@ const vpn = {
   blocked: false, // VPN zapnutá, ale neběží → provoz zablokovaný
   busy: false,
   error: "",
+  statusKnown: false, // pomocník už jednou odpověděl (nová karta pak nemusí volat pomocníka)
 };
 
 // ---------- Spojení s pomocníkem ----------
@@ -78,6 +79,7 @@ function helperError(s) {
 
 function applyStatus(s) {
   vpn.hostAvailable = true;
+  vpn.statusKnown = true;
   vpn.hasProfile = s.hasProfile;
   vpn.endpoint = s.endpoint || "";
   vpn.error = s.ok ? "" : helperError(s);
@@ -291,6 +293,7 @@ async function run(message, after) {
     after?.();
   } catch (e) {
     vpn.hostAvailable = false;
+    vpn.statusKnown = true; // pomocník chybí – nová karta se nemusí ptát znovu
     vpn.error = "";
     lost();
   } finally {
@@ -320,6 +323,12 @@ async function handleVpnMessage(msg) {
   switch (msg.vpn) {
     case "state":
       await run({ cmd: "status" });
+      break;
+    case "peek":
+      // nová karta: známý stav bez volání pomocníka, jen poprvé po startu se zeptá
+      if (!vpn.statusKnown && !vpn.busy) {
+        await run({ cmd: "status" });
+      }
       break;
     case "toggle":
       await (vpn.enabled ? stop() : start());

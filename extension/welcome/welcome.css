@@ -59,8 +59,36 @@ a {
   place-items: center;
   border-radius: var(--r-md);
   background: var(--accent-soft);
-  font-size: 18px;
+  color: var(--accent-text);
 }
+
+.addon-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Úvod (jen při otevření): zelený pás se rozvine, logo dosedne, desky dojedou ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  header { animation: band-open 560ms var(--ease-out) backwards; }
+  header img { animation: logo-settle 640ms var(--ease-out) 120ms backwards; }
+  header > div { animation: rise 420ms var(--ease-out) 200ms backwards; }
+  body > section,
+  body > .note { animation: rise 420ms var(--ease-out) backwards; }
+  body > section:nth-of-type(1) { animation-delay: 300ms; }
+  body > section:nth-of-type(2) { animation-delay: 360ms; }
+  body > section:nth-of-type(3) { animation-delay: 420ms; }
+  body > .note { animation-delay: 480ms; }
+}
+
+@keyframes band-open { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes logo-settle { from { opacity: 0; scale: 0.6; rotate: -12deg; } }
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
 
 .option.addon { justify-content: flex-start; }
 .option.addon > span:not(.addon-icon) { flex: 1; }

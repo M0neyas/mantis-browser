@@ -40,6 +40,9 @@ function render(s) {
   );
 
   showError(s.error);
+  document.body.dataset.vpn = !s.hostAvailable || !s.hasProfile || !s.enabled
+    ? "off"
+    : s.busy ? "waiting" : s.blocked ? "blocked" : s.connected ? "on" : "waiting";
 }
 
 async function send(message) {
@@ -135,7 +138,10 @@ $("cancel").addEventListener("click", async () => {
 
 // ---------- Zapnutí / vypnutí ----------
 
-$("toggle").addEventListener("change", () => send({ vpn: "toggle" }));
+$("toggle").addEventListener("change", () => {
+  document.body.dataset.vpn = "waiting"; // hned ukázat, že se něco děje (start trvá i pár sekund)
+  send({ vpn: "toggle" });
+});
 $("unblock-btn").addEventListener("click", () => send({ vpn: "off" }));
 
 $("routing").addEventListener("click", () => {

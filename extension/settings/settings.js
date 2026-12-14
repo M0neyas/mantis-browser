@@ -436,6 +436,29 @@ document.getElementById("wallpaper-remove").addEventListener("click", () => {
 
 showWallpaper();
 
+// ---------- Skryté dlaždice nové karty (newtab.js, storage.local newtabSites.hidden) ----------
+
+async function showHiddenSites() {
+  const { newtabSites } = await browser.storage.local.get({ newtabSites: {} });
+  const hidden = Array.isArray(newtabSites?.hidden) ? newtabSites.hidden : [];
+  const hosts = hidden.map(url => {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch (e) {
+      return url;
+    }
+  });
+  document.getElementById("hidden-sites-row").hidden = !hidden.length;
+  document.getElementById("hidden-sites-state").textContent = t("settings_hiddenSitesHint", hosts.join(", "));
+}
+
+document.getElementById("hidden-sites-show").addEventListener("click", async () => {
+  const { newtabSites } = await browser.storage.local.get({ newtabSites: {} });
+  await browser.storage.local.set({ newtabSites: { ...newtabSites, hidden: [] } });
+});
+
+showHiddenSites();
+
 // ---------- Uspávání karet (logika v ../tabsleep.js) ----------
 
 browser.storage.local.get({ tabSleepMinutes: 60, tabSleepExceptions: [] }).then(values => {
@@ -792,6 +815,9 @@ browser.storage.onChanged.addListener((changes, area) => {
   }
   if (changes.newtabWallpaper) {
     showWallpaper();
+  }
+  if (changes.newtabSites) {
+    showHiddenSites();
   }
 });
 showSensitive();

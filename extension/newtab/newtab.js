@@ -165,7 +165,23 @@ async function buildSuggestions(text) {
   return items.slice(0, SUGGEST_MAX);
 }
 
-const KIND_ICONS = { search: "🔍", alias: "🔍", url: "🌐", tab: "🗂️", bookmark: "⭐", history: "🕘" };
+// Kreslené ikony (stejný tah jako lupa ve vyhledávání), ne emoji
+const KIND_PATHS = {
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',
+  url: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/>',
+  tab: '<rect x="3.5" y="6.5" width="17" height="13" rx="2"/><path d="M3.5 10.5h17M8 6.5V4.5h8v2"/>',
+  bookmark: '<path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8Z"/>',
+  history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+};
+KIND_PATHS.alias = KIND_PATHS.search;
+
+function kindIcon(kind) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = KIND_PATHS[kind] || KIND_PATHS.search; // konstantní kód, žádná data z webu
+  return svg;
+}
 
 function renderSuggestions(items) {
   suggestionItems = items;
@@ -184,7 +200,7 @@ function renderSuggestions(items) {
       img.alt = "";
       icon.append(img);
     } else {
-      icon.textContent = KIND_ICONS[item.kind];
+      icon.append(kindIcon(item.kind));
     }
     const title = document.createElement("span");
     title.className = "suggestion-title";
@@ -199,6 +215,11 @@ function renderSuggestions(items) {
     return row;
   }));
   const open = items.length > 0;
+  if (open && list.hidden) {
+    list.classList.remove("opening");
+    void list.offsetWidth; // znovu spustit animaci otevření
+    list.classList.add("opening");
+  }
   list.hidden = !open;
   query.setAttribute("aria-expanded", String(open));
   query.removeAttribute("aria-activedescendant");
@@ -265,11 +286,223 @@ query.addEventListener("keydown", event => {
 
 // ---------- Nejnavštěvovanější stránky ----------
 
+// Pořadí a skryté dlaždice: storage.local newtabSites { order: [url], hidden: [url] }
+// (jen tento počítač). Přetažením / Alt+šipkami se pořadí uloží, × dlaždici skryje
+// (s možností vrátit), Nastavení Mantis → Nová karta skryté zase ukáže.
+const SITES_SHOWN = 8;
+const sitesNav = document.getElementById("sites");
+const motionOk = matchMedia("(prefers-reduced-motion: no-preference)");
+let sitesPrefs = { order: [], hidden: [] };
+
+async function loadSitesPrefs() {
+  const { newtabSites } = await browser.storage.local.get({ newtabSites: {} });
+  sitesPrefs = {
+    order: Array.isArray(newtabSites?.order) ? newtabSites.order : [],
+    hidden: Array.isArray(newtabSites?.hidden) ? newtabSites.hidden : [],
+  };
+}
+
+function saveSitesPrefs() {
+  return browser.storage.local.set({ newtabSites: sitesPrefs });
+}
+
+function tileUrls() {
+  return [...sitesNav.children].map(tile => tile.dataset.url);
+}
+
+// FLIP: dlaždice po změně pořadí doklouzají z původního místa
+function withFlip(change) {
+  const tiles = [...sitesNav.children];
+  const before = new Map(tiles.map(tile => [tile, tile.getBoundingClientRect()]));
+  change();
+  if (!motionOk.matches) {
+    return;
+  }
+  for (const tile of tiles) {
+    const from = before.get(tile);
+    const to = tile.getBoundingClientRect();
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    if (dx || dy) {
+      tile.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }],
+        { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+    }
+  }
+}
+
+function moveTile(tile, offset) {
+  const tiles = [...sitesNav.children];
+  const to = Math.max(0, Math.min(tiles.length - 1, tiles.indexOf(tile) + offset));
+  if (tiles[to] === tile) {
+    return;
+  }
+  withFlip(() => {
+    const ref = tiles[to];
+    sitesNav.insertBefore(tile, offset > 0 ? ref.nextSibling : ref);
+  });
+  sitesPrefs.order = tileUrls();
+  saveSitesPrefs();
+}
+
+function gridColumns() {
+  return getComputedStyle(sitesNav).gridTemplateColumns.split(" ").length || 4;
+}
+
+function buildTile(site, host) {
+  const tile = document.createElement("div");
+  tile.className = "tile";
+  tile.dataset.url = site.url;
+  tile.draggable = true;
+
+  const link = document.createElement("a");
+  link.className = "site";
+  link.href = site.url;
+  link.title = site.title || host;
+  link.draggable = false; // táhne se celá dlaždice
+
+  const icon = document.createElement("span");
+  icon.className = "site-icon";
+  if (site.favicon) {
+    const img = document.createElement("img");
+    img.src = site.favicon;
+    img.alt = "";
+    img.draggable = false;
+    icon.append(img);
+  } else {
+    icon.textContent = host.charAt(0).toUpperCase();
+  }
+
+  const title = document.createElement("span");
+  title.className = "site-title";
+  title.textContent = host;
+  link.append(icon, title);
+
+  const hide = document.createElement("button");
+  hide.type = "button";
+  hide.className = "site-hide";
+  hide.title = t("newtab_hideSite");
+  hide.setAttribute("aria-label", `${t("newtab_hideSite")}: ${host}`);
+  hide.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>';
+  hide.addEventListener("click", () => hideTile(tile, host));
+
+  link.addEventListener("keydown", event => {
+    if (!event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -gridColumns(), ArrowDown: gridColumns() }[event.key];
+    if (step) {
+      event.preventDefault();
+      moveTile(tile, step);
+      link.focus();
+    }
+  });
+
+  tile.append(link, hide);
+  return tile;
+}
+
+// ---------- Přetahování dlaždic ----------
+let dragged = null;
+
+sitesNav.addEventListener("dragstart", event => {
+  dragged = event.target.closest?.(".tile");
+  if (!dragged) {
+    return;
+  }
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/uri-list", dragged.dataset.url);
+  requestAnimationFrame(() => dragged?.classList.add("dragging"));
+});
+
+sitesNav.addEventListener("dragover", event => {
+  if (!dragged) {
+    return;
+  }
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  const over = event.target.closest?.(".tile");
+  if (!over || over === dragged || over.getAnimations().length) {
+    return;
+  }
+  const tiles = [...sitesNav.children];
+  const after = tiles.indexOf(over) > tiles.indexOf(dragged);
+  withFlip(() => sitesNav.insertBefore(dragged, after ? over.nextSibling : over));
+});
+
+sitesNav.addEventListener("drop", event => {
+  if (dragged) {
+    event.preventDefault();
+  }
+});
+
+sitesNav.addEventListener("dragend", () => {
+  if (!dragged) {
+    return;
+  }
+  dragged.classList.remove("dragging");
+  dragged = null;
+  const order = tileUrls();
+  if (order.join("\n") !== sitesPrefs.order.slice(0, order.length).join("\n")) {
+    sitesPrefs.order = order;
+    saveSitesPrefs();
+  }
+});
+
+// ---------- Skrytí s možností vrátit ----------
+const toast = document.getElementById("toast");
+let toastTimer = null;
+let undoHide = null;
+
+function showToast(text, undo) {
+  clearTimeout(toastTimer);
+  document.getElementById("toast-text").textContent = text;
+  undoHide = undo;
+  toast.hidden = false;
+  toast.classList.remove("leaving");
+  toastTimer = setTimeout(hideToast, 6000);
+}
+
+function hideToast() {
+  undoHide = null;
+  toast.classList.add("leaving");
+  setTimeout(() => {
+    if (toast.classList.contains("leaving")) {
+      toast.hidden = true;
+    }
+  }, motionOk.matches ? 160 : 0);
+}
+
+document.getElementById("toast-undo").addEventListener("click", () => {
+  undoHide?.();
+  hideToast();
+});
+
+async function hideTile(tile, host) {
+  const url = tile.dataset.url;
+  const next = tile.nextElementSibling?.querySelector(".site") || tile.previousElementSibling?.querySelector(".site");
+  sitesPrefs.hidden = [...sitesPrefs.hidden.filter(u => u !== url), url];
+  await saveSitesPrefs();
+  const leave = () => withFlip(() => tile.remove());
+  if (motionOk.matches) {
+    tile.classList.add("leaving");
+    setTimeout(leave, 150);
+  } else {
+    leave();
+  }
+  next?.focus();
+  showToast(t("newtab_siteHidden", host), async () => {
+    sitesPrefs.hidden = sitesPrefs.hidden.filter(u => u !== url);
+    await saveSitesPrefs();
+    renderSites();
+  });
+}
+
 async function renderSites() {
   let sites = [];
   try {
+    await loadSitesPrefs();
     sites = await browser.topSites.get({
-      limit: 8,
+      limit: SITES_SHOWN + sitesPrefs.hidden.length + 4,
       onePerDomain: true,
       includeFavicon: true,
     });
@@ -277,37 +510,34 @@ async function renderSites() {
     return;
   }
 
-  const nav = document.getElementById("sites");
-  for (const site of sites) {
+  // uložené pořadí napřed, nové stránky za ně podle návštěvnosti
+  const hidden = new Set(sitesPrefs.hidden);
+  const rank = url => {
+    const i = sitesPrefs.order.indexOf(url);
+    return i < 0 ? Infinity : i;
+  };
+  const visible = sites
+    .map((site, index) => ({ site, index }))
+    .filter(({ site }) => !hidden.has(site.url))
+    .sort((a, b) => rank(a.site.url) - rank(b.site.url) || a.index - b.index)
+    .slice(0, SITES_SHOWN);
+
+  const tiles = [];
+  for (const { site } of visible) {
     let host;
     try {
       host = new URL(site.url).hostname.replace(/^www\./, "");
     } catch (e) {
       continue;
     }
-
-    const link = document.createElement("a");
-    link.className = "site";
-    link.href = site.url;
-    link.title = site.title || host;
-
-    const icon = document.createElement("span");
-    icon.className = "site-icon";
-    if (site.favicon) {
-      const img = document.createElement("img");
-      img.src = site.favicon;
-      img.alt = "";
-      icon.append(img);
-    } else {
-      icon.textContent = host.charAt(0).toUpperCase();
-    }
-
-    const title = document.createElement("span");
-    title.className = "site-title";
-    title.textContent = host;
-
-    link.append(icon, title);
-    nav.append(link);
+    tiles.push(buildTile(site, host));
+  }
+  const first = !sitesNav.children.length;
+  sitesNav.replaceChildren(...tiles);
+  document.getElementById("sites-hint").hidden = true; // jen popis pro čtečky (aria-describedby)
+  if (first && motionOk.matches) {
+    tiles.forEach((tile, i) => tile.style.setProperty("--i", i));
+    sitesNav.classList.add("arriving");
   }
 }
 
@@ -342,12 +572,54 @@ async function renderUpdate() {
 
 // ---------- Hodiny, pozadí, nastavení (Nastavení Mantis) ----------
 
+// Hodiny: mění se jen znaky, které se změnily – nová číslice vyjede zdola
+const timeEl = document.getElementById("time");
+let shownTime = "";
+
+function renderTime(text) {
+  const old = shownTime;
+  shownTime = text;
+  timeEl.setAttribute("aria-label", text);
+  timeEl.replaceChildren(...[...text].map((ch, i) => {
+    const span = document.createElement("span");
+    span.textContent = ch;
+    span.setAttribute("aria-hidden", "true");
+    if (old && old[i] !== ch) {
+      span.className = "roll";
+    }
+    return span;
+  }));
+}
+
 function tick() {
   const now = new Date();
-  document.getElementById("time").textContent =
-    now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" });
+  const text = now.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" });
+  if (text !== shownTime) {
+    renderTime(text);
+    paintSky(now);
+  }
   const date = now.toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long" });
   document.getElementById("date").textContent = date.charAt(0).toUpperCase() + date.slice(1);
+}
+
+// Zelené pozadí podle denní doby: ráno do žlutozelena, přes den zeleň loga,
+// večer s teplým odleskem, v noci tlumeně do modrozelena. Body = [hodina, odstín, síla, teplo].
+const SKY = [
+  [0, 168, 0.14, 0], [5, 150, 0.14, 0.04], [7, 96, 0.2, 0.1], [10, 142, 0.22, 0],
+  [16, 142, 0.22, 0.02], [19, 128, 0.2, 0.14], [21, 160, 0.16, 0.04], [24, 168, 0.14, 0],
+];
+
+function paintSky(now = new Date()) {
+  const h = now.getHours() + now.getMinutes() / 60;
+  const i = SKY.findIndex(([hour]) => hour > h);
+  const [h0, hue0, a0, w0] = SKY[i - 1];
+  const [h1, hue1, a1, w1] = SKY[i];
+  const k = (h - h0) / (h1 - h0);
+  const mix = (a, b) => a + (b - a) * k;
+  const style = document.body.style;
+  style.setProperty("--sky-hue", mix(hue0, hue1).toFixed(1));
+  style.setProperty("--sky-a", mix(a0, a1).toFixed(3));
+  style.setProperty("--sky-warm", mix(w0, w1).toFixed(3));
 }
 
 async function renderLook() {
@@ -360,41 +632,123 @@ async function renderLook() {
   } else {
     document.body.classList.toggle("tinted", newtabBackground);
   }
+  paintSky();
   if (newtabClock) {
     tick();
     document.getElementById("clock").hidden = false;
     setInterval(tick, 1000);
+  } else {
+    setInterval(() => paintSky(), 60000);
   }
 }
+
+// Pomalý pohyb záře jen na viditelné kartě
+document.addEventListener("visibilitychange", () => {
+  document.body.classList.toggle("asleep", document.hidden);
+});
 
 document.getElementById("settings").addEventListener("click", () => {
   browser.runtime.openOptionsPage();
 });
 
 // ---------- Statistiky ochrany (počítá ../stats.js, jen v tomto počítači) ----------
+// Číslo se při otevření dopočítá od nuly a na otevřené kartě roste, jak Mantis blokuje
+// (stats.js ukládá každých 20 s).
 
 // ~50 ms na zablokovaný požadavek (odhad, jak ho používá Brave)
 const STATS_MS_PER_BLOCK = 50;
+let shownWeek = 0;
+
+function countTo(el, from, to) {
+  const format = n => Math.round(n).toLocaleString(uiLocale());
+  if (!motionOk.matches || from === to) {
+    el.textContent = format(to);
+    return;
+  }
+  const start = performance.now();
+  const duration = from ? 500 : 700;
+  const step = now => {
+    const k = Math.min(1, (now - start) / duration);
+    el.textContent = format(from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) {
+      requestAnimationFrame(step);
+    }
+  };
+  requestAnimationFrame(step);
+}
 
 async function renderStats() {
   const { newtabStats } = await browser.storage.local.get({ newtabStats: true });
+  const el = document.getElementById("stats");
   if (!newtabStats) {
+    el.hidden = true;
     return;
   }
   const stats = await browser.runtime.sendMessage({ protectionStats: true });
   if (!stats?.week) {
     return;
   }
-  const el = document.getElementById("stats");
   const count = document.createElement("b");
-  count.textContent = stats.week.toLocaleString(uiLocale());
   const minutes = Math.round(stats.week * STATS_MS_PER_BLOCK / 60000);
   const [before, after] = t("newtab_stats", "\u0000").split("\u0000");
   el.replaceChildren(before, count, after, minutes >= 1 ? t("newtab_statsSaved", String(minutes)) : "");
+  countTo(count, shownWeek, stats.week);
+  if (stats.week > shownWeek && shownWeek) {
+    count.classList.add("bump");
+  }
+  shownWeek = stats.week;
   el.hidden = false;
 }
+
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.protectionStats || changes.newtabStats) && !document.hidden) {
+    renderStats();
+  }
+});
+
+// ---------- VPN jedním klikem (logika ve ../vpn.js) ----------
+const chip = document.getElementById("vpn-chip");
+let vpnPoll = null;
+
+function renderVpn(s) {
+  if (!s || !s.hostAvailable || !s.hasProfile) {
+    chip.hidden = true;
+    return;
+  }
+  const state = s.busy ? "waiting" : !s.enabled ? "off" : s.blocked ? "blocked" : s.connected ? "on" : "waiting";
+  chip.dataset.state = state;
+  chip.setAttribute("aria-pressed", String(s.enabled));
+  chip.title = t(s.enabled ? "newtab_vpnTurnOff" : "newtab_vpnTurnOn");
+  document.getElementById("vpn-label").textContent = t({
+    on: "newtab_vpnConnected", off: "newtab_vpnOff", waiting: "newtab_vpnWaiting", blocked: "newtab_vpnBlocked",
+  }[state]);
+  chip.hidden = false;
+  // čeká se na tunel: krátce se ptát znovu (nejvýš minutu)
+  clearTimeout(vpnPoll);
+  if (state === "waiting" || state === "blocked") {
+    const since = Number(chip.dataset.since || Date.now());
+    chip.dataset.since = since;
+    if (Date.now() - since < 60000) {
+      vpnPoll = setTimeout(() => peekVpn(), 2500);
+    }
+  } else {
+    delete chip.dataset.since;
+  }
+}
+
+async function peekVpn() {
+  renderVpn(await browser.runtime.sendMessage({ vpn: "peek" }).catch(() => null));
+}
+
+chip.addEventListener("click", async () => {
+  chip.dataset.state = "waiting";
+  document.getElementById("vpn-label").textContent = t("newtab_vpnWaiting");
+  delete chip.dataset.since;
+  renderVpn(await browser.runtime.sendMessage({ vpn: "toggle" }).catch(() => null));
+});
 
 renderLook();
 renderStats();
 renderSites();
 renderUpdate();
+peekVpn();

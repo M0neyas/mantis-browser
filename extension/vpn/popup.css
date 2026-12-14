@@ -16,6 +16,7 @@ body.tab {
 
 /* Tmavě zelený pruh s logem jako lišta v Nastavení */
 header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -31,6 +32,37 @@ body.tab header {
 }
 
 header img { border-radius: var(--r-sm); }
+
+/* Stavová linka pod pruhem (jen okno VPN): vypnuto – nic, čeká – jantarová,
+   připojeno – zelená, zablokováno – jantarová přes celou šířku. Nastavuje popup.js. */
+#vpn-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  scale: 0 1;
+  transition: scale var(--dur-slow) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+
+body.tab #vpn-bar { left: 8px; right: 8px; border-radius: 3px 3px 0 0; }
+
+body[data-vpn="on"] #vpn-bar { scale: 1 1; }
+body:is([data-vpn="waiting"], [data-vpn="blocked"]) #vpn-bar { scale: 1 1; background: var(--pending); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-vpn="waiting"] #vpn-bar {
+    background: linear-gradient(90deg, transparent, var(--pending) 30%, var(--pending) 70%, transparent) 0 0 / 40% 100% no-repeat;
+    animation: bar-scan 1.1s linear infinite;
+  }
+}
+
+@keyframes bar-scan {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
 
 h1 {
   margin: 0;
@@ -146,7 +178,12 @@ button.danger { color: var(--danger); margin-left: auto; }
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-  transition: translate var(--ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thumb { transition: translate var(--dur) var(--ease-out), width var(--dur-fast) var(--ease-out); }
+  .switch:active input:not(:disabled) + .track .thumb { width: 24px; }
+  .switch:active input:checked:not(:disabled) + .track .thumb { translate: 16px 0; }
 }
 
 .switch input:checked + .track { background: var(--accent-solid); box-shadow: inset 0 0 0 1px var(--accent-edge); }

@@ -34,10 +34,22 @@
       <ul id="suggestions" role="listbox" hidden></ul>
     </form>
 
-    <p id="stats" hidden></p>
+    <div id="status">
+      <p id="stats" hidden></p>
+      <button id="vpn-chip" type="button" hidden aria-pressed="false">
+        <span class="vpn-dot" aria-hidden="true"></span>
+        <span id="vpn-label"></span>
+      </button>
+    </div>
 
-    <nav id="sites" data-i18n-aria-label="newtab_topSites"></nav>
+    <nav id="sites" data-i18n-aria-label="newtab_topSites" aria-describedby="sites-hint"></nav>
+    <p id="sites-hint" hidden data-i18n="newtab_reorderHint"></p>
   </main>
+
+  <div id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-undo" type="button" data-i18n="common_undo"></button>
+  </div>
 
   <a id="update" href="https://moneyas.cz/mantis/" hidden></a>
 

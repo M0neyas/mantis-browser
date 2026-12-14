@@ -85,12 +85,34 @@ nav {
 }
 
 #nav-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
+/* Zelená deska aktivní kategorie: jeden prvek, který mezi kategoriemi doklouže (nav.js) */
+#nav-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #nav-indicator.ready {
+    transition: translate var(--dur-slow) var(--ease-out), height var(--dur-slow) var(--ease-out);
+  }
+}
+
+#nav-list.has-indicator button.nav-item.active { background: transparent; }
+
 button.nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -107,7 +129,7 @@ button.nav-item {
   transition: background-color var(--ease), color var(--ease);
 }
 
-button.nav-item:hover { background: var(--rail-hover); }
+button.nav-item:hover:not(.active) { background: var(--rail-hover); }
 
 button.nav-item.active {
   background: var(--accent);
@@ -152,6 +174,61 @@ main {
 
 body.searching #page-title { display: none; }
 
+/* Přepnutí kategorie: obsah přijede o kousek zdola (s omezeným pohybem jen prolnutí) */
+main.cat-enter > :is(#page-title, section:not(.off)) {
+  animation: cat-fade var(--dur) var(--ease-out) backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main.cat-enter > :is(#page-title, section:not(.off)) { animation-name: cat-rise; }
+  main.cat-enter > section:not(.off) { animation-delay: 40ms; }
+}
+
+@keyframes cat-fade { from { opacity: 0; } }
+@keyframes cat-rise { from { opacity: 0; translate: 0 8px; } }
+
+/* Potvrzení uložení u změněné volby (nav.js, po zápisu do storage) */
+.saved-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 10px;
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+  transition: opacity var(--dur) var(--ease-in);
+}
+
+.saved-mark svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.saved-mark.gone { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .saved-mark { animation: saved-in var(--dur) var(--ease-out); }
+  .saved-mark path { stroke-dasharray: 14; animation: check-draw 260ms var(--ease-out) 60ms backwards; }
+}
+
+@keyframes saved-in { from { opacity: 0; translate: -4px 0; } }
+@keyframes check-draw { from { stroke-dashoffset: 14; } }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Široké okno: sekce ve dvou sloupcích */
 @media (min-width: 1600px) {
   main { columns: 2; column-gap: 24px; }
@@ -188,6 +265,10 @@ body.searching section > .option {
 body.searching section > .option + .option { margin-top: 6px; }
 
 @media (max-width: 760px) {
+  /* vodorovný seznam kategorií: aktivní má vlastní pozadí, bez klouzající desky */
+  #nav-indicator { display: none; }
+  #nav-list.has-indicator button.nav-item.active { background: var(--accent); }
+
   .layout { grid-template-columns: minmax(0, 1fr); }
 
   nav {
@@ -276,7 +357,15 @@ input.switch::after {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  transition: translate var(--ease);
+}
+
+/* Přepínač: palec přeskočí s doběhem, při stisku se protáhne (jen bez omezeného pohybu) */
+@media (prefers-reduced-motion: no-preference) {
+  input.switch::after {
+    transition: translate var(--dur) var(--ease-out), width var(--dur-fast) var(--ease-out);
+  }
+  input.switch:active:not(:disabled)::after { width: 22px; }
+  input.switch:checked:active:not(:disabled)::after { translate: 16px 0; }
 }
 
 input.switch:checked {
