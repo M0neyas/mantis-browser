@@ -39,6 +39,58 @@
   --toolbarbutton-border-radius: var(--mb-radius-small) !important;
 }
 
+/* ---------- Výchozí vzhled „Kudlanka“ (bez motivu) ----------
+ * Stejné materiály jako stránky Mantisu (extension/tokens.css): lišty na zeleně tónovaném
+ * podkladu, vybraná karta a adresní řádek jako bílé desky. Motivy z Nastavení (Noc, Neon…)
+ * i z AMO nastaví atribut lwtheme, takže je tohle neovlivní.
+ */
+
+:root:not([lwtheme]) {
+  --mb-chrome: #e4ece6 !important;
+  --mb-surface: #ffffff;
+  --mb-surface-line: rgb(20 83 45 / 0.16);
+  --toolbar-bgcolor: #e4ece6 !important;
+  --toolbar-color: #0f2a19 !important;
+  --toolbar-field-background-color: #ffffff !important;
+  --toolbar-field-focus-background-color: #ffffff !important;
+  --toolbar-field-color: #0f2a19 !important;
+  --toolbar-field-focus-color: #0f2a19 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([lwtheme]) {
+    --mb-chrome: #121915 !important;
+    --mb-surface: #1f2a23;
+    --mb-surface-line: rgb(255 255 255 / 0.1);
+    --toolbar-bgcolor: #121915 !important;
+    --toolbar-color: #e4ede6 !important;
+    --toolbar-field-background-color: #1f2a23 !important;
+    --toolbar-field-focus-background-color: #1f2a23 !important;
+    --toolbar-field-color: #e4ede6 !important;
+    --toolbar-field-focus-color: #e4ede6 !important;
+  }
+}
+
+:root:not([lwtheme]) #navigator-toolbox {
+  color: var(--toolbar-color) !important;
+}
+
+/* Vybraná karta = deska: plocha, tenký okraj, jemný stín */
+:root:not([lwtheme]) .tabbrowser-tab:is([selected], [visuallyselected], [multiselected]) .tab-background {
+  background-color: var(--mb-surface) !important;
+  box-shadow: 0 0 0 1px var(--mb-surface-line), 0 1px 2px rgb(0 0 0 / 0.08) !important;
+}
+
+/* Adresní řádek v klidu: deska s okrajem místo šedé výplně */
+:root:not([lwtheme]) #urlbar:not([focused], [open]) :is(.urlbar-background, #urlbar-background) {
+  background: var(--mb-surface) !important;
+  box-shadow: 0 0 0 1px var(--mb-surface-line) !important;
+}
+
+:root:not([lwtheme]) #urlbar:not([focused], [open]):hover :is(.urlbar-background, #urlbar-background) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent) !important;
+}
+
 /* ---------- Jedna souvislá plocha nahoře ---------- */
 
 #navigator-toolbox,
@@ -176,7 +228,7 @@
 
 /* Aktivní karta i bez barvy: o stupeň těžší písmo */
 .tabbrowser-tab:is([selected], [visuallyselected]) .tab-label {
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 /* Křížek zavření jen při najetí myší na kartu */

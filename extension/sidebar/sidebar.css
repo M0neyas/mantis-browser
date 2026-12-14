@@ -26,8 +26,10 @@ body {
   align-items: center;
   gap: 6px;
   padding: 8px 0;
-  border-inline-end: 1px solid var(--line);
+  background: var(--rail);
+  color: var(--rail-fg);
   overflow-y: auto;
+  scrollbar-color: var(--rail-line) transparent;
 }
 
 #rail button {
@@ -39,15 +41,15 @@ body {
   padding: 0;
   border: none;
   border-radius: var(--r-lg);
-  background: var(--tile);
-  color: var(--muted);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--rail-fg);
   font: 15px/1 inherit;
   cursor: pointer;
   transition: background-color var(--ease), box-shadow var(--ease);
 }
 
 #rail button:hover {
-  background: var(--tile-hover);
+  background: rgb(255 255 255 / 0.18);
 }
 
 #rail img {
@@ -57,8 +59,8 @@ body {
 
 /* Aktivní služba: nádech její barvy a jemný rámeček */
 .service[aria-current] {
-  background: color-mix(in srgb, var(--service-color) 18%, var(--tile));
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--service-color) 70%, transparent);
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .settings {
@@ -66,7 +68,7 @@ body {
 }
 
 #rail button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--rail-fg);
   outline-offset: 2px;
 }
 
@@ -353,11 +355,11 @@ iframe[hidden] {
   transition: translate var(--ease);
 }
 
-.perf input.switch:checked { background: var(--accent-solid); }
+.perf input.switch:checked { background: var(--accent-solid); box-shadow: inset 0 0 0 1px var(--accent-edge); }
 .perf input.switch:checked::after { translate: 16px 0; }
 
 .perf :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-edge);
   outline-offset: 2px;
 }
 

@@ -68,6 +68,7 @@ function showCategory(id) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", String(active));
   }
+  document.getElementById("page-title").textContent = t(`settings_cat_${currentCategory}`);
 }
 
 // #vpn, #messengers… = sekce; #privacy… = kategorie

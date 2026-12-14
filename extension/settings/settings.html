@@ -9,21 +9,21 @@
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
-  <header>
-    <img src="../icons/mantis.svg" alt="" width="40" height="40">
-    <div>
-      <h1 data-i18n="settings_title"></h1>
-      <p id="version" class="hint"></p>
-    </div>
-  </header>
-
   <div class="layout">
   <nav id="nav" data-i18n-aria-label="settings_navLabel">
+    <div class="brand">
+      <img src="../icons/mantis.svg" alt="" width="36" height="36">
+      <div>
+        <p class="brand-name display" data-i18n="settings_title"></p>
+        <p id="version" class="brand-version"></p>
+      </div>
+    </div>
     <input type="search" id="settings-search" data-i18n-placeholder="settings_searchPlaceholder" data-i18n-aria-label="settings_searchPlaceholder" autocomplete="off">
     <div id="nav-list" role="tablist"></div>
   </nav>
 
   <main id="content">
+    <h1 id="page-title"></h1>
     <p id="search-empty" class="hint" hidden data-i18n="settings_searchEmpty"></p>
 
   <section id="browsing" data-category="general">
@@ -508,7 +508,7 @@
       <form id="forget" class="inline">
         <input id="forget-site" type="text" data-i18n-placeholder="settings_forgetPlaceholder"
                data-i18n-aria-label="settings_forgetLabel">
-        <button type="submit" data-i18n="settings_forgetButton"></button>
+        <button type="submit" class="danger" data-i18n="settings_forgetButton"></button>
       </form>
       <p id="forget-result" class="hint" role="status"></p>
     </div>
@@ -729,7 +729,7 @@
         <b data-i18n="settings_sensitiveClean"></b>
         <span class="hint" id="sensitive-result" role="status" data-i18n="settings_sensitiveCleanHint"></span>
       </span>
-      <button id="sensitive-clean" type="button" data-i18n="settings_sensitiveCleanButton"></button>
+      <button id="sensitive-clean" type="button" class="danger" data-i18n="settings_sensitiveCleanButton"></button>
     </div>
 
     <p class="hint note" data-i18n-html="settings_sensitiveNote"></p>

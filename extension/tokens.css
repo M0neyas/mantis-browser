@@ -1,93 +1,123 @@
-/* Mantis – společné barvy, zaoblení a základ pro všechny stránky rozšíření
+/* Mantis – společné barvy, písmo a zaoblení pro všechny stránky rozšíření
  * (nová karta, Nastavení, uvítání, boční panel, vyskakovací okna).
- * Stránky si odsud berou proměnné; vlastní :root s barvami už nemají.
- * Kontrast: text i tlačítka ≥ 4,5 : 1, přepínače a rámečky ≥ 3 : 1.
+ * Styl: tmavě zelená plocha (lišta kategorií, hlavičky) + zelená z loga pro „zapnuto / tady jste“,
+ * nadpisy písmem Bahnschrift (součást Windows) v zúžené šířce, nastavení na bílých deskách.
+ * Kontrast: text i tlačítka ≥ 4,5 : 1, přepínače, okraje polí a rámečky ≥ 3 : 1.
  * Lišta prohlížeče má vlastní obdobu v theme/userChrome.css (--mb-*).
  */
 
 :root {
   color-scheme: light dark;
 
+  /* Tmavě zelená plocha – lišta kategorií, hlavičky (barva čtverce loga) */
+  --rail: #14532d;
+  --rail-fg: #eef8f1;
+  --rail-muted: #b6d8c1;
+  --rail-hover: rgb(255 255 255 / 0.09);
+  --rail-line: rgb(255 255 255 / 0.18);
+
   /* Plochy */
-  --bg: #f6f7f6;
-  --surface: #ffffff;           /* karty, pole, vyskakovací okna */
-  --sunken: #f6f7f6;            /* pole uvnitř karty */
-  --fg: #1a2e22;
-  --muted: #5b6b61;
-  --line: rgb(0 0 0 / 0.08);
-  --line-strong: rgb(0 0 0 / 0.16);
-  --hover: rgb(0 0 0 / 0.05);
-  --hover-strong: rgb(0 0 0 / 0.08);
-  --track-off: rgb(0 0 0 / 0.2);
+  --bg: #eef3ee;
+  --surface: #ffffff;           /* desky s nastavením, pole, vyskakovací okna */
+  --sunken: #f4f7f4;            /* pole uvnitř desky */
+  --fg: #0f2a19;
+  --heading: #14532d;           /* nadpisy a linky pod nimi */
+  --muted: #4b5a50;
+  --line: #d5e1d8;              /* okraj desky */
+  --line-soft: #e9efea;         /* mezi řádky uvnitř desky */
+  --field-border: #8b988f;      /* okraj pole ≥ 3 : 1 */
+  --line-strong: var(--field-border);
+  --hover: rgb(20 83 45 / 0.06);
+  --hover-strong: rgb(20 83 45 / 0.1);
+  --track-off: #9aa79e;
 
-  /* Zelená z loga */
-  --accent: #22c55e;            /* fokus, ozdoby */
-  --accent-solid: #16a34a;      /* zapnutý přepínač, ukazatele */
-  --accent-soft: rgb(34 197 94 / 0.14);
+  /* Zelená z loga – jen zapnuto, aktivní, „tady jste“ */
+  --accent: #22c55e;
+  --accent-on: #06210f;         /* text na --accent */
+  --accent-solid: #22c55e;      /* zapnutý přepínač (s tmavším lemem) */
+  --accent-edge: #15803d;
+  --accent-soft: #d6f2df;
   --accent-text: #166534;       /* zelený text na světlém i na --accent-soft */
-  --button: #15803d;            /* hlavní tlačítko s bílým textem */
-  --button-hover: #166534;
-  --ring: 0 0 0 3px rgb(34 197 94 / 0.24);
+  --button: #14532d;            /* hlavní tlačítko s bílým textem */
+  --button-hover: #0f3d22;
+  --ring: 0 0 0 3px rgb(34 197 94 / 0.35);
 
-  --danger: #dc2626;
-  --warn: #b45309;
+  --danger: #b42318;
+  --warn: #a14a07;
 
   /* Zaoblení */
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
-  --r-xl: 14px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
   --r-pill: 999px;
 
-  /* Stíny: vždy posun dolů a měkké rozmazání */
-  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.06);
-  --shadow-md: 0 6px 20px rgb(0 0 0 / 0.08);
-  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.16);
+  /* Stíny jen pro plovoucí věci (našeptávač, okna); desky mají jen okraj */
+  --shadow-sm: 0 1px 2px rgb(15 42 25 / 0.06);
+  --shadow-md: 0 6px 20px rgb(15 42 25 / 0.1);
+  --shadow-lg: 0 12px 32px rgb(15 42 25 / 0.18);
 
-  --font: system-ui, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
   --ease: 140ms cubic-bezier(0.2, 0, 0, 1);
 
-  accent-color: var(--accent-solid);
-  caret-color: var(--accent-solid);
-  scrollbar-color: var(--line-strong) transparent;
+  accent-color: var(--accent-edge);
+  caret-color: var(--accent-edge);
+  scrollbar-color: var(--field-border) transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1b22;
-    --surface: #2b2a33;
-    --sunken: #1c1b22;
-    --fg: #ecefed;
-    --muted: #a3ada7;
-    --line: rgb(255 255 255 / 0.1);
-    --line-strong: rgb(255 255 255 / 0.2);
-    --hover: rgb(255 255 255 / 0.06);
-    --hover-strong: rgb(255 255 255 / 0.1);
-    --track-off: rgb(255 255 255 / 0.24);
+    --rail: #10391f;
+    --rail-fg: #e6f4ea;
+    --rail-muted: #9fc7ad;
+    --rail-line: rgb(255 255 255 / 0.12);
 
-    --accent-solid: #22c55e;
+    --bg: #121915;
+    --surface: #1b241e;
+    --sunken: #121915;
+    --fg: #e4ede6;
+    --heading: #6ee7a0;
+    --muted: #a3b2a8;
+    --line: #2b382f;
+    --line-soft: #243028;
+    --field-border: #6f7f74;
+    --hover: rgb(255 255 255 / 0.05);
+    --hover-strong: rgb(255 255 255 / 0.09);
+    --track-off: #5c6a60;
+
+    --accent-edge: #4ade80;
     --accent-soft: rgb(34 197 94 / 0.18);
-    --accent-text: #4ade80;
-    --ring: 0 0 0 3px rgb(34 197 94 / 0.3);
+    --accent-text: #6ee7a0;
+    --button: #15803d;
+    --button-hover: #166534;
+    --ring: 0 0 0 3px rgb(34 197 94 / 0.4);
 
     --danger: #f87171;
     --warn: #fbbf24;
 
-    --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.3);
-    --shadow-md: 0 6px 20px rgb(0 0 0 / 0.3);
-    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.45);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-md: 0 6px 20px rgb(0 0 0 / 0.35);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.5);
   }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* Nadpisy: Bahnschrift v zúžené šířce */
+.display,
+h1, h2 {
+  font-family: var(--font-display);
+  font-stretch: condensed;
+}
+
 ::selection {
-  background: rgb(34 197 94 / 0.28);
+  background: rgb(34 197 94 / 0.3);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-edge);
   outline-offset: 2px;
 }
 

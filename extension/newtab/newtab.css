@@ -70,16 +70,19 @@ main:has(#clock:not([hidden])) .logo {
 }
 
 #time {
-  font-size: 64px;
+  font-family: var(--font-display);
+  font-stretch: condensed;
+  font-size: 88px;
   font-weight: 300;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 #date {
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--muted);
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.01em;
 }
 
 /* ---------- Nastavení (ozubené kolo) ---------- */
@@ -141,8 +144,8 @@ main:has(#clock:not([hidden])) .logo {
   width: 100%;
   height: 48px;
   padding: 0 18px 0 44px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--fg);
   font: inherit;
@@ -154,10 +157,10 @@ main:has(#clock:not([hidden])) .logo {
 
 #query::placeholder { color: var(--muted); }
 
-#query:hover { border-color: var(--line-strong); }
+#query:hover { border-color: var(--fg); }
 
 #query:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-edge);
   box-shadow: var(--ring), var(--shadow-md);
 }
 
@@ -173,7 +176,7 @@ main:has(#clock:not([hidden])) .logo {
   padding: 6px;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: var(--r-xl);
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
 }
@@ -183,7 +186,7 @@ main:has(#clock:not([hidden])) .logo {
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: var(--r-md); /* 14 − 6 px odsazení seznamu */
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
 
@@ -280,9 +283,11 @@ body.wallpaper #stats {
   height: 40px;
   display: grid;
   place-items: center;
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--tile);
-  font-size: 17px;
+  background: var(--surface);
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
   color: var(--accent-text);
   overflow: hidden;

@@ -1,13 +1,55 @@
-/* Doplňky ke stylům Nastavení Mantis (../settings/settings.css), barvy v ../tokens.css */
+/* Uvítací stránka – doplňky ke stylům Nastavení Mantis (../settings/settings.css),
+ * barvy a písmo v ../tokens.css. Nahoře tmavě zelený pás s logem, pod ním desky s volbami. */
 
-header img { border-radius: 16px; }
+body {
+  padding-bottom: 56px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 36px;
+  padding: 40px max(24px, calc((100vw - 720px) / 2)) 36px;
+  background: var(--rail);
+  color: var(--rail-fg);
+}
+
+header img { flex: none; }
+
+header h1 {
+  margin: 0 0 6px;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+header .hint {
+  max-width: 60ch;
+  color: var(--rail-muted);
+  font-size: 14px;
+}
+
+header a { color: var(--rail-fg); }
+
+body > section,
+body > .note {
+  max-width: 720px;
+  margin-inline: auto;
+  padding-inline: 2px;
+}
+
+@media (max-width: 760px) {
+  body > section,
+  body > .note { margin-inline: 16px; }
+}
 
 a {
   color: var(--accent-text);
   text-underline-offset: 2px;
 }
 
-.lead { margin: 0 4px 10px; }
+.lead { margin: 0 2px 10px; }
 
 .addon-icon {
   flex: none;

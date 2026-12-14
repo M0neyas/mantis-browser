@@ -1,7 +1,7 @@
 # Branding
 
 - **Název:** Mantis Browser
-- `logo.svg` – hlavní logo (písmeno M jako kudlanka: krajní tahy = nohy, střed = trojúhelníková hlava s očima a tykadly; zaoblený čtverec, zelený přechod `#4ADE80` → `#166534`). Zdroj pro všechny ikony.
+- `logo.svg` – hlavní logo (hlava kudlanky: trojúhelník s velkýma očima v rozích a tykadly; zelená z loga `#22C55E` na tmavě zeleném zaobleném čtverci `#14532D`, bez přechodu). Zdroj pro všechny ikony.
 - `logo-mono.svg` – jednobarevná kudlanka (`context-fill`, barva podle motivu) pro ikony v UI
   místo loga LibreWolfu (Nastavení → O aplikaci, sekce Mantis Browser v Nastavení).
 - `window.svg` – ikona okna bez loga Firefoxu (Nastavení → Domů).

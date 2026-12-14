@@ -20,3 +20,4 @@ Thumbs.db
 
 # Soukromá nastavení skriptů (server pro zveřejnění apod.)
 scripts/config.local.sh
+.impeccable/

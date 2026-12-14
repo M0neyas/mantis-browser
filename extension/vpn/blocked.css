@@ -17,8 +17,9 @@ main {
 
 h1 {
   margin: 16px 0 8px;
-  font-size: 22px;
+  font-size: 34px;
   font-weight: 600;
+  line-height: 1.1;
 }
 
 .url {
