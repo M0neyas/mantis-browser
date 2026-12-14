@@ -89,6 +89,8 @@ BLOCKED_INSTALL_MESSAGE_EN="Mantis Browser doesn't allow installing language pac
 # Pracovní složka – musí být na disku WSL (ext4), ne na /mnt/c
 WORK_DIR="${WORK_DIR:-$HOME/mantis-work}"
 SRC_DIR="$WORK_DIR/src/librewolf-$LW_VERSION"
+# Kořen zdrojáků (prepare-source.sh ho při plné přípravě smaže a rozbalí znovu)
+SRC_ROOT="$WORK_DIR/src"
 OUT_DIR="$WORK_DIR/out"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -96,6 +98,33 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Místní přepsání (soukromé údaje, jiné cesty) – v .gitignore
 # shellcheck source=/dev/null
 [ -f "$REPO_DIR/scripts/config.local.sh" ] && source "$REPO_DIR/scripts/config.local.sh"
+
+# Kanál Mantis Experimental: MANTIS_CHANNEL=experimental před každým skriptem, např.
+#   MANTIS_CHANNEL=experimental ./scripts/prepare-source.sh && MANTIS_CHANNEL=experimental ./scripts/build.sh
+# Samostatný prohlížeč vedle Mantis Browseru: vlastní exe, profil (%APPDATA%\MantisExperimental),
+# složka instalace, zdrojáky i výstup, vlastní stránka a latest.json na moneyas.cz/mantis/experimental/
+# (aktualizace hledá jen tam). Klíč pro podpis vydání a VPN pomocník (cz.mantis.vpn) jsou společné.
+MANTIS_CHANNEL="${MANTIS_CHANNEL:-stable}"
+UPDATE_PAGE_URL="https://moneyas.cz/mantis/"
+case "$MANTIS_CHANNEL" in
+  stable) ;;
+  experimental)
+    APP_NAME="mantis-experimental"
+    APP_BASENAME="MantisExperimental"
+    APP_DISPLAYNAME="Mantis Experimental"
+    PUBLISH_FILE="Mantis-Experimental-Setup.exe"
+    PUBLISH_URL="https://moneyas.cz/mantis/experimental/download"
+    UPDATE_PAGE_URL="https://moneyas.cz/mantis/experimental/"
+    # vedle stabilní složky: …/mantis/download → …/mantis/experimental/download
+    PUBLISH_DIR="${PUBLISH_DIR_EXPERIMENTAL:-${PUBLISH_DIR:+${PUBLISH_DIR%/download}/experimental/download}}"
+    SUPPORT_MENU_TITLE_EN="Mantis Experimental – report a problem"
+    BLOCKED_INSTALL_MESSAGE_EN="Mantis Experimental doesn't allow installing language packs – Czech and English are already built in."
+    SRC_ROOT="$WORK_DIR/src-experimental"
+    SRC_DIR="$SRC_ROOT/librewolf-$LW_VERSION"
+    OUT_DIR="$WORK_DIR/out-experimental"
+    ;;
+  *) echo "CHYBA: neznámý MANTIS_CHANNEL=$MANTIS_CHANNEL (stable nebo experimental)" >&2; exit 1 ;;
+esac
 
 die()  { echo "CHYBA: $*" >&2; exit 1; }
 info() { echo "==> $*"; }

@@ -44,7 +44,7 @@ tarball="$WORK_DIR/download/librewolf-$LW_VERSION.source.tar.gz"
 # Soubory LibreWolfu, ke kterým lehká vrstva připojuje. --quick je vrací do původní podoby
 # ze zdrojového balíku (mimo strom, aby je build nebalil), jinak by se vrstva připojila dvakrát.
 LW_APPENDED=(lw/librewolf.cfg lw/policies.json browser/themes/shared/browser-shared.css)
-orig_dir="$WORK_DIR/src/.lw-orig"
+orig_dir="$SRC_ROOT/.lw-orig"
 
 lw_original() {
   local rel=$1
@@ -69,6 +69,16 @@ layer_settings() {
   mv "$pol.new" "$pol"
   jq -e '.policies.ExtensionSettings["uBlock0@raymondhill.net"]' "$pol" >/dev/null \
     || die "po sloučení policies zmizel uBlock Origin"
+
+  # Jiný kanál (config.sh, MANTIS_CHANNEL): stránka ke stažení a název v textech policies
+  if [ "$UPDATE_PAGE_URL" != "https://moneyas.cz/mantis/" ]; then
+    URL="$UPDATE_PAGE_URL" perl -pi -e 's{"https://moneyas\.cz/mantis/"}{"$ENV{URL}"}g if /^defaultPref\("app\.(update\.url\.manual|releaseNotesURL)/' "$cfg"
+    grep -qF "\"app.update.url.manual\", \"$UPDATE_PAGE_URL\"" "$cfg" || die "nepodařilo se nastavit app.update.url.manual pro $MANTIS_CHANNEL"
+  fi
+  if [ "$APP_DISPLAYNAME" != "Mantis Browser" ]; then
+    NAME="$APP_DISPLAYNAME" perl -pi -e 's/Mantis Browser/$ENV{NAME}/g' "$pol"
+    jq -e . "$pol" >/dev/null || die "policies.json po přejmenování není platný JSON"
+  fi
 }
 
 layer_theme() {
@@ -98,6 +108,25 @@ layer_extension() {
   grep -q "\"$LW_VERSION\"" "$ext/extension/version.js" && grep -q "\"$MANTIS_RELEASE\"" "$ext/extension/version.js" \
     && ! grep -q "@RELEASE_PUBKEY@" "$ext/extension/version.js" \
     || die "nepodařilo se dosadit verzi do extension/version.js"
+
+  # Jiný kanál (config.sh, MANTIS_CHANNEL): aktualizace jen z jeho latest.json, název v textech
+  if [ "$MANTIS_CHANNEL" != stable ]; then
+    PAGE="$UPDATE_PAGE_URL" BASE="$PUBLISH_URL/" perl -pi -e '
+      s{^const LATEST_URL = "[^"]*";}{const LATEST_URL = "$ENV{BASE}latest.json";};
+      s{^const DOWNLOAD_PAGE = "[^"]*";}{const DOWNLOAD_PAGE = "$ENV{PAGE}";};
+      s{^const DOWNLOAD_BASE = "[^"]*";}{const DOWNLOAD_BASE = "$ENV{BASE}";};
+    ' "$ext/extension/background.js"
+    grep -qF "const LATEST_URL = \"$PUBLISH_URL/latest.json\";" "$ext/extension/background.js" \
+      && grep -qF "const DOWNLOAD_PAGE = \"$UPDATE_PAGE_URL\";" "$ext/extension/background.js" \
+      && grep -qF "const DOWNLOAD_BASE = \"$PUBLISH_URL/\";" "$ext/extension/background.js" \
+      || die "nepodařilo se přesměrovat aktualizace v extension/background.js na kanál $MANTIS_CHANNEL"
+    # „Mantis Browser“ i „Mantis Browseru“ → nesklonný název kanálu
+    NAME="$APP_DISPLAYNAME" perl -pi -e 's/Mantis Browser(u)?/$ENV{NAME}/g' \
+      "$ext"/extension/_locales/*/messages.json
+    for f in "$ext"/extension/_locales/*/messages.json; do
+      jq -e . "$f" >/dev/null || die "$f po přejmenování není platný JSON"
+    done
+  fi
 }
 
 if $quick; then
@@ -148,12 +177,12 @@ actual=$(sha256sum "$tarball" | awk '{print $1}')
   || die "SHA-256 balíku nesedí s LW_SOURCE_SHA256 v config.sh – smažte $tarball a zkuste znovu; když se to opakuje, balík na serveru se změnil – nepokračujte"
 
 info "2/7 Rozbaluji do $SRC_DIR"
-if [ -e "$WORK_DIR/src" ] && [ ! -w "$WORK_DIR/src" ]; then
-  sudo rm -rf "$WORK_DIR/src"   # po buildu v Dockeru mohou soubory patřit rootovi
+if [ -e "$SRC_ROOT" ] && [ ! -w "$SRC_ROOT" ]; then
+  sudo rm -rf "$SRC_ROOT"   # po buildu v Dockeru mohou soubory patřit rootovi
 fi
-rm -rf "$WORK_DIR/src"
-mkdir -p "$WORK_DIR/src"
-tar xf "$tarball" -C "$WORK_DIR/src"
+rm -rf "$SRC_ROOT"
+mkdir -p "$SRC_ROOT"
+tar xf "$tarball" -C "$SRC_ROOT"
 [ -d "$SRC_DIR" ] || die "v balíku chybí složka librewolf-$LW_VERSION"
 
 # Překlady (--with-l10n-base=lw/l10n). Balík LibreWolfu je obsahuje; kdyby ne,
