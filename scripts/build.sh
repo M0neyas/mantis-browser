@@ -11,6 +11,17 @@
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 
+# sccache (Mozilla): mezipaměť překladu C/C++ a Rustu. Obraz bsys6 ho nemá, proto statická
+# binárka z GitHub releases ověřená SHA-256 a připojená do kontejneru jen pro čtení. Mezipaměť
+# přežije --rm kontejneru i plnou přípravu zdrojáků (ta smaže obj-…); po zaplnění se mažou nejdéle
+# nepoužité položky. Vypnutí: MANTIS_SCCACHE=false ./scripts/build.sh
+# (Tady, ne v config.sh: změna config.sh by zneplatnila připravené zdrojáky pro --quick.)
+SCCACHE_VERSION="v0.21.0"
+SCCACHE_URL="https://github.com/mozilla/sccache/releases/download/$SCCACHE_VERSION/sccache-$SCCACHE_VERSION-x86_64-unknown-linux-musl.tar.gz"
+SCCACHE_SHA256="178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80"
+MANTIS_SCCACHE="${MANTIS_SCCACHE:-true}"
+SCCACHE_CACHE_SIZE="${SCCACHE_CACHE_SIZE:-25G}"
+
 build_msix=false
 for arg in "$@"; do
   case "$arg" in
@@ -59,6 +70,28 @@ fi
 info "Build v Dockeru ($BSYS6_IMAGE) – první build na 8jádrovém CPU se SSD zhruba 30–60 min"
 info "Výpis se ukládá do $log"
 
+# sccache: binárka do $WORK_DIR/sccache-bin/<verze>, mezipaměť v $WORK_DIR/sccache (sdílená kanály –
+# oba mají zdrojáky v kontejneru na /src, takže nezměněné soubory se trefí i napříč kanály)
+sccache_args=()
+if [ "$MANTIS_SCCACHE" = true ]; then
+  sccache_bin="$WORK_DIR/sccache-bin/$SCCACHE_VERSION"
+  if [ ! -x "$sccache_bin/sccache" ]; then
+    sccache_tgz="$WORK_DIR/download/sccache-$SCCACHE_VERSION.tar.gz"
+    mkdir -p "$WORK_DIR/download"
+    curl -fsSL --retry 3 -o "$sccache_tgz" "$SCCACHE_URL" || die "nepodařilo se stáhnout sccache ($SCCACHE_URL)"
+    [ "$(sha256sum "$sccache_tgz" | awk '{print $1}')" = "$SCCACHE_SHA256" ] \
+      || { rm -f "$sccache_tgz"; die "SHA-256 sccache nesedí s SCCACHE_SHA256 v config.sh – nepokračujte"; }
+    mkdir -p "$sccache_bin"
+    tar xzf "$sccache_tgz" -C "$sccache_bin" --strip-components=1 --wildcards '*/sccache'
+    rm -f "$sccache_tgz"
+  fi
+  mkdir -p "$WORK_DIR/sccache"
+  sccache_args=(-v "$sccache_bin":/opt/sccache:ro -v "$WORK_DIR/sccache":/sccache
+    -e CCACHE=/opt/sccache/sccache -e SCCACHE_BIN=/opt/sccache/sccache
+    -e SCCACHE_DIR=/sccache -e SCCACHE_CACHE_SIZE="$SCCACHE_CACHE_SIZE")
+  info "sccache $SCCACHE_VERSION, mezipaměť $WORK_DIR/sccache (max $SCCACHE_CACHE_SIZE)"
+fi
+
 # Vše v jednom běhu kontejneru: virtualenv mach je v /root/.mozbuild a --rm ho smaže.
 #   build → zip (cs + en-US) → přibalit VPN (/out/vpn) → instalátor (NSIS, česky)
 # Selhání instalátoru build nezastaví, zip zůstane (značka /out/installer-failed).
@@ -74,12 +107,19 @@ if ! docker run --rm \
   -e MSIX_PUBLISHER_DISPLAY_NAME="$MSIX_PUBLISHER_DISPLAY_NAME" \
   -e MANTIS_MSIX_DISPLAYNAME="$MSIX_DISPLAYNAME" \
   -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
+  "${sccache_args[@]}" \
   "$BSYS6_IMAGE" \
   bash -euo pipefail -c '
     export PATH="/root/.cargo/bin:$PATH"
-    trap "chown -R \"$HOST_UID:$HOST_GID\" /src /out" EXIT
+    trap "chown -R \"$HOST_UID:$HOST_GID\" /src /out ${SCCACHE_BIN:+/sccache}" EXIT
     obj=/src/obj-x86_64-pc-windows-msvc
+    [ -z "${SCCACHE_BIN:-}" ] || "$SCCACHE_BIN" --zero-stats >/dev/null
     ./mach --no-interactive build
+    if [ -n "${SCCACHE_BIN:-}" ]; then
+      echo "==> sccache:"
+      "$SCCACHE_BIN" --show-stats | grep -E "^(Compile requests|Cache hits|Cache misses|Cache hits rate|Cache size|Max cache size)" || true
+      "$SCCACHE_BIN" --stop-server >/dev/null 2>&1 || true
+    fi
     rm -f "$obj"/dist/*.win64.zip "$obj"/dist/*.installer.exe
     ./mach --no-interactive package-multi-locale --locales $LOCALES
     zip=$(ls "$obj"/dist/*.win64.zip)
