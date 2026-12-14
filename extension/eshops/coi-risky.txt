@@ -1,5 +1,5 @@
 # Rizikové e-shopy podle České obchodní inspekce – Mantis na nich ukáže varování.
-# Vygenerováno scripts/update-eshop-list.sh (2026-12-05), 1400 položek.
+# Vygenerováno scripts/update-eshop-list.sh (2026-12-14), 1425 položek.
 # Zdroj: https://coi.gov.cz/pro-spotrebitele/rizikove-e-shopy/
 # Informace zveřejněná orgánem státní správy (Česká obchodní inspekce).
 # Formát: doména[/cesta]<TAB>datum zařazení ČOI
@@ -152,6 +152,7 @@ bozenas-tasky.cz	2024-12-05
 bozur.shop	2026-07-07
 breedenesintacon.tk	2021-08-05
 brevilles.cz	2026-02-18
+briarprovisions.com	2026-12-04
 bricklaska.com	2025-05-14
 bricoshopper.com	2024-04-22
 briskrd.com	2024-06-03
@@ -167,10 +168,12 @@ buycz.shop	2024-02-09
 buyonepay.com	2024-10-24
 bytovynabytek.com	2026-09-28
 caeuollmakerts.store	2025-02-17
+candorandcraft.com	2026-12-03
 canyonhugesavings.com	2025-09-02
 cardinalon.shop	2025-09-22
 carharopa.shop	2025-10-23
 carhartts.cz	2026-09-10
+casapiuma.com/cs	2026-12-07
 casioslovensko.sk	2024-02-05
 caterpillarboty.cz	2025-07-22
 caterpillarstore.cz	2025-04-23
@@ -194,6 +197,7 @@ change-of-assets.com	2021-02-15
 cheap.clearance2021.ru	2021-11-29
 chewforever.com	2025-10-01
 chovatelpro.com	2026-10-26
+chytremiminko.com	2026-12-07
 chytrynaramek-cz.com	2021-10-06
 cicibansale.club	2025-10-23
 cisteucho.cz	2024-02-13
@@ -298,6 +302,7 @@ czech.e-energy-official.com	2023-02-16
 czech.hondrocream.shop	2024-04-09
 czech.shoppingnexa.com	2025-11-28
 czechautodily.com	2026-11-04
+czechcarparts.com	2026-12-03
 czechchildren.eu	2026-04-20
 czechfafatop.shop	2026-08-25
 czechfurryliving.com	2026-11-26
@@ -309,12 +314,14 @@ czh.tactical-xdrone.newsalepro.com	2021-11-02
 czh0528.htathbia.shop	2026-06-17
 czhairperfecta.markmax.site	2022-12-05
 czjbvers.shop	2025-04-01
+czk-hover.com	2026-12-07
 czkolo.com	2026-09-30
 czmadwrap.store	2026-06-01
 czoline.com	2025-08-25
 czrituals.shop	2026-09-18
 czsale.2021shoponline.com	2021-05-22
 czwoox.shop	2026-11-27
+czyankeecandle.shop	2026-12-04
 czyogashop.com	2026-02-17
 dailygizmoshop.com/black-curtain-cz	2026-01-15
 damecbd.eu	2022-01-16
@@ -352,6 +359,7 @@ disturbias.cz	2026-10-28
 doctorlights.com	2021-08-08
 doktoratonline.cz	2022-07-08
 doktrin.cz	2020-03-05
+domaciradce.com	2026-12-04
 domintex.sk	2025-09-05
 domovforma.com	2026-09-22
 domovprostor.com	2026-09-28
@@ -360,6 +368,7 @@ dope-snow-cz.cz	2025-01-10
 dopesnow.cz	2025-01-10
 dotcurlyis.com	2021-07-06
 dresashop.com	2024-03-10
+drevomarket.eu	2026-12-04
 drevopelety.eu	2026-09-28
 drivecz.com	2026-11-30
 drmartenscs.myshoplaza.com	2026-01-22
@@ -443,6 +452,7 @@ fotbalshop.com	2025-01-27
 fotosperky.com	2024-03-19
 fotrovybarvy.com	2026-08-31
 fredie.cz	2022-08-19
+frostedcairn.com	2026-12-02
 fundaja.shop	2024-01-24
 funko-pop.cz	2025-02-20
 futurematrix.top	2026-03-18
@@ -519,6 +529,7 @@ homegaden.com	2020-01-30
 hoodrichcz.cz	2024-12-27
 horse-feath.shop	2026-11-24
 horsefeatherswear.shop	2026-11-26
+horskyoutdoor.com	2026-12-04
 hot-shopping-review.com/420/prolesanpure-med-m/gps	2019-12-23
 hover-cz.com	2026-11-26
 hranatost.cz	2023-11-27
@@ -789,6 +800,7 @@ modnidumpraha.cz	2024-12-18
 modovaprague.com	2025-11-15
 momohdesign.com	2025-12-13
 monika-praha.cz	2026-06-08
+montaz-oken-cs.crearis.online	2026-12-08
 montvexa.com	2026-08-28
 moravecbrno.com	2026-01-27
 morskavybava.com	2026-11-19
@@ -810,6 +822,7 @@ mynutraresearch.com/new-detonic-cz-1	2021-03-11
 nabytekcz.com	2025-12-09
 nagimi.com	2024-04-19
 naleapraha.com	2026-01-28
+napojedoma.com	2026-12-04
 naradidily.com	2026-05-12
 naradimontaz.com	2026-11-13
 naradipro.com	2026-08-06
@@ -844,6 +857,7 @@ nmartial.monster	2025-03-14
 nnxxaa.com	2025-07-17
 nobulleshop.cz	2023-02-06
 nojetlagbook.com	2022-09-24
+nolinu.cz	2026-12-02
 noluva.cz	2025-05-13
 noolacz.eu	2025-10-22
 nordictrack.site	2025-05-26
@@ -870,6 +884,7 @@ nuvora.cz	2026-09-11
 nvgtn.cz	2024-01-15
 nvow.shop	2025-07-17
 oaaxltot.com/products/meoml	2026-02-20
+oaknhome.com	2026-12-07
 obalynatelefon.cz	2022-11-07
 obchodicek.cz	2022-02-02
 obdaros.com	2025-12-16
@@ -913,6 +928,7 @@ ovocnazahrada.com	2026-11-03
 owalacz.com	2025-10-02
 owalacz.cz	2024-12-06
 paketstorch.cz	2023-03-19
+paliva-prodomov.com	2026-12-02
 palivove-pelety.com	2026-02-27
 palivove-pelety.eu	2025-12-09
 panasonic-eu.shop	2025-04-30
@@ -932,7 +948,9 @@ peletovydum.cz	2026-11-30
 pelety-a-drevo.com	2026-07-02
 pelety-brikety.eu	2026-04-09
 pelety-slany.com	2026-11-18
+peletynabio.eu	2026-12-04
 peletyplus.com	2026-08-25
+peletyvo.com	2026-12-02
 peletyx.com	2026-11-24
 pepejeanseshopcz.cz	2024-12-27
 perla-brno.cz	2025-11-07
@@ -1030,6 +1048,7 @@ rhasnog.com	2025-04-09
 rickerfriends.org/kingstown-zaluje-vitkovu-cpi-kvuli-udajnym-pomluvam-v-mediich	2020-07-08
 ridegearcz.com	2026-11-17
 riekercz.com	2024-11-18
+riekercz.shop	2026-12-04
 riekerobuveshop.sk	2022-07-30
 ritualsbeat.shop	2026-09-18
 ritualstore.shop	2026-10-27
@@ -1059,6 +1078,7 @@ sale.montece.com	2025-02-18
 saleeccosa.info	2026-01-29
 saleegoods.com	2021-12-13
 salewaeshop.cz	2021-11-20
+salmophdirect.shop	2026-12-03
 salomoncz.com	2022-10-01
 sanitainstal.com	2026-06-30
 sanukeshop.cz	2022-09-28
@@ -1114,6 +1134,7 @@ skechersoutlet.cz	2024-09-18
 skvela-moda.cz	2021-05-18
 skyeyes.shop	2024-04-22
 slancks.com	2026-04-08
+slavnostnibalonky.pro	2026-12-07
 sleva24.cz	2021-05-23
 smoce.shop	2026-06-08
 snadna-vytvarka.impultienda.ar	2026-11-30
@@ -1181,6 +1202,7 @@ swiftdeal.club	2025-11-20
 swinimi.com	2025-05-29
 swisspower.cz	2024-04-12
 systemonl.xyz	2022-12-10
+taborterra.com	2026-12-07
 tacticalcz.com	2026-01-03
 tagkot.com	2025-08-25
 tammyplace.com	2025-07-23
@@ -1213,6 +1235,7 @@ tibvn.store	2024-11-12
 ticketsafe.cz	2025-04-30
 tiffanylampy.cz	2026-01-22
 tilak-cz.shop	2025-12-09
+tilak-cz.top	2026-12-03
 timeframed.art	2022-10-02
 tinnitus-harmony.com	2025-05-20
 titaskin.com	2021-07-16
@@ -1277,6 +1300,7 @@ valeriepraha.com	2026-11-30
 valeroil.shop	2023-03-11
 valitoshop.com	2023-03-09
 vans-cz.cz	2024-12-16
+vapedoplnky.com	2026-12-03
 varietystore.club	2025-12-02
 varietystore.vip	2025-08-13
 vasky.club	2026-09-07
@@ -1306,6 +1330,7 @@ victorsecondhandmarket.com	2026-03-24
 vincileathershoes.cz	2025-04-10
 vintedworld.store	2025-11-12
 vipairucz.cc	2025-06-03
+virellabll.com	2026-12-08
 vitalbod.cz	2024-01-15
 vitalityczech.com	2025-07-31
 viviennewestwood.cz	2024-12-12
