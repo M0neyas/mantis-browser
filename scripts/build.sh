@@ -70,8 +70,8 @@ fi
 info "Build v Dockeru ($BSYS6_IMAGE) – první build na 8jádrovém CPU se SSD zhruba 30–60 min"
 info "Výpis se ukládá do $log"
 
-# sccache: binárka do $WORK_DIR/sccache-bin/<verze>, mezipaměť v $WORK_DIR/sccache (sdílená kanály –
-# oba mají zdrojáky v kontejneru na /src, takže nezměněné soubory se trefí i napříč kanály)
+# sccache: binárka do $WORK_DIR/sccache-bin/<verze>, mezipaměť v $WORK_DIR/sccache (zdrojáky jsou v kontejneru
+# vždy na /src, takže nezměněné soubory se trefí i po plné přípravě a u nové verze LibreWolfu)
 sccache_args=()
 if [ "$MANTIS_SCCACHE" = true ]; then
   sccache_bin="$WORK_DIR/sccache-bin/$SCCACHE_VERSION"
@@ -80,7 +80,7 @@ if [ "$MANTIS_SCCACHE" = true ]; then
     mkdir -p "$WORK_DIR/download"
     curl -fsSL --retry 3 -o "$sccache_tgz" "$SCCACHE_URL" || die "nepodařilo se stáhnout sccache ($SCCACHE_URL)"
     [ "$(sha256sum "$sccache_tgz" | awk '{print $1}')" = "$SCCACHE_SHA256" ] \
-      || { rm -f "$sccache_tgz"; die "SHA-256 sccache nesedí s SCCACHE_SHA256 v config.sh – nepokračujte"; }
+      || { rm -f "$sccache_tgz"; die "SHA-256 sccache nesedí s SCCACHE_SHA256 v build.sh – nepokračujte"; }
     mkdir -p "$sccache_bin"
     tar xzf "$sccache_tgz" -C "$sccache_bin" --strip-components=1 --wildcards '*/sccache'
     rm -f "$sccache_tgz"
@@ -117,7 +117,8 @@ if ! docker run --rm \
     ./mach --no-interactive build
     if [ -n "${SCCACHE_BIN:-}" ]; then
       echo "==> sccache:"
-      "$SCCACHE_BIN" --show-stats | grep -E "^(Compile requests|Cache hits|Cache misses|Cache hits rate|Cache size|Max cache size)" || true
+      # celá statistika – včetně „Non-cacheable calls/reasons“ (proč se něco do mezipaměti nedostalo)
+      "$SCCACHE_BIN" --show-stats || true
       "$SCCACHE_BIN" --stop-server >/dev/null 2>&1 || true
     fi
     rm -f "$obj"/dist/*.win64.zip "$obj"/dist/*.installer.exe

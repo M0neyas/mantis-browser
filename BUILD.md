@@ -216,7 +216,7 @@ profil a data zůstávají v `%APPDATA%\mantis`.
 | `scripts/prepare-source.sh` | stáhne a ověří zdrojáky LibreWolfu, přejmenuje aplikaci, nasadí `branding/`, `settings/`, `theme/`, `extension/`, `patches/`, připnutá rozšíření přesměruje do 2. řádku, sestaví mozconfig pro Windows; s `--quick` jen znovu nasadí `extension/`, `settings/` a `theme/` do připraveného stromu |
 | `scripts/prepare-installer.sh` | úpravy instalátoru Firefoxu (NSIS): názvy a klíče v registru, bez pingů Mozille, registrace VPN – volá ho `prepare-source.sh` |
 | `scripts/make-icons.sh` | z `branding/logo.svg` vyrobí PNG/ICO ikony a z `branding/installer-*.svg` obrázky instalátoru |
-| `scripts/build.sh` | `mach build` + `mach package-multi-locale` + přibalení VPN + instalátor, vše v Dockeru; s `--msix` i balíček pro Microsoft Store |
+| `scripts/build.sh` | `mach build` + `mach package-multi-locale` + přibalení VPN + instalátor, vše v Dockeru; s `--msix` i balíček pro Microsoft Store. Mezipaměť překladu sccache v `~/mantis-work/sccache` (max 25 GB, vypnutí `MANTIS_SCCACHE=false`), statistika na konci výpisu |
 | `scripts/package-vpn.sh` | zkompiluje VPN pomocníka (Go v Dockeru), stáhne a ověří wireproxy – volá ho `build.sh` |
 | `scripts/check-update.sh` | zjistí nejnovější LibreWolf, s `--apply` přepne `LW_VERSION` a zapíše `LW_SOURCE_SHA256` |
 | `scripts/update-eshop-list.sh` | stáhne seznam rizikových e-shopů ČOI do `extension/eshops/coi-risky.txt` – spouštět před každým vydáním a commitnout |
