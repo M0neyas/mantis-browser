@@ -89,6 +89,9 @@ var (
 	socksPass string
 	probeAddr = fallbackProbe
 	runPath   = filepath.Join(dataDir, "wireproxy.conf")
+
+	// zavře se, když na právě zpracovávaný požadavek nemá cenu čekat (queue.go)
+	cancelled <-chan struct{}
 )
 
 // ---------- Uložený profil (protect/unprotect: platform_*.go) ----------
@@ -222,17 +225,35 @@ func running() bool {
 // Tunel odpovídá = přes proxy (se jménem a heslem) jde navázat TCP spojení skrz
 // WireGuard na DNS server z profilu, případně na 1.1.1.1:443 (některé DNS servery
 // TCP nepřijímají). wireproxy potvrdí CONNECT až po spojení s cílem.
+// Oba cíle najednou: u mrtvého tunelu se čeká jen jednou.
 func connected() bool {
 	if socksUser == "" {
 		return false
 	}
-	if probe(probeAddr) {
-		return true
+	targets := []string{probeAddr}
+	if probeAddr != fallbackProbe {
+		targets = append(targets, fallbackProbe)
 	}
-	return probeAddr != fallbackProbe && probe(fallbackProbe)
+	stopProbes := make(chan struct{})
+	defer close(stopProbes)
+	results := make(chan bool, len(targets))
+	for _, target := range targets {
+		go func(target, user, pass string) { results <- probe(target, user, pass, stopProbes) }(target, socksUser, socksPass)
+	}
+	for range targets {
+		select {
+		case ok := <-results:
+			if ok {
+				return true
+			}
+		case <-cancelled:
+			return false
+		}
+	}
+	return false
 }
 
-func probe(target string) bool {
+func probe(target, user, pass string, stop <-chan struct{}) bool {
 	host, portStr, err := net.SplitHostPort(target)
 	ip := net.ParseIP(host).To4()
 	port, perr := strconv.Atoi(portStr)
@@ -245,6 +266,15 @@ func probe(target string) bool {
 	}
 	defer conn.Close()
 	conn.SetDeadline(time.Now().Add(4 * time.Second))
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		select {
+		case <-stop:
+			conn.Close() // přeruší čekání na odpověď
+		case <-done:
+		}
+	}()
 
 	reply := make([]byte, 2)
 	// pozdrav: SOCKS5, 1 metoda, 0x02 = jméno/heslo (RFC 1928, 1929)
@@ -254,10 +284,10 @@ func probe(target string) bool {
 	if _, err := io.ReadFull(conn, reply); err != nil || reply[0] != 5 || reply[1] != 2 {
 		return false
 	}
-	auth := []byte{1, byte(len(socksUser))}
-	auth = append(auth, socksUser...)
-	auth = append(auth, byte(len(socksPass)))
-	auth = append(auth, socksPass...)
+	auth := []byte{1, byte(len(user))}
+	auth = append(auth, user...)
+	auth = append(auth, byte(len(pass)))
+	auth = append(auth, pass...)
 	if _, err := conn.Write(auth); err != nil {
 		return false
 	}
@@ -341,7 +371,11 @@ func start() error {
 		if connected() {
 			return nil
 		}
-		time.Sleep(500 * time.Millisecond)
+		select {
+		case <-cancelled:
+			return nil
+		case <-time.After(500 * time.Millisecond):
+		}
 	}
 	if !running() {
 		socksUser, socksPass = "", ""
@@ -423,16 +457,27 @@ func main() {
 	migrate()
 	reconcile()        // chybu (profil nejde rozšifrovat) ukáže start
 	os.Remove(runPath) // zbytek po pádu
-	in := bufio.NewReader(os.Stdin)
-	for {
-		req, err := read(in)
-		if err != nil {
-			break // prohlížeč spojení zavřel
+	q := newQueue()
+	go func() {
+		in := bufio.NewReader(os.Stdin)
+		for {
+			req, err := read(in)
+			if err != nil {
+				q.close() // prohlížeč spojení zavřel
+				return
+			}
+			q.add(req)
 		}
-		if write(os.Stdout, handle(req)) != nil {
+	}()
+	for j := range q.jobs {
+		cancelled = j.cancel
+		s := handle(j.req)
+		q.done()
+		if write(os.Stdout, s) != nil {
 			break
 		}
 	}
+	cancelled = nil
 	mu.Lock()
 	stop()
 	mu.Unlock()

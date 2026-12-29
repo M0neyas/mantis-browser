@@ -72,6 +72,7 @@ ale tunel neodpovídá, nebo VPN spadla a provoz je zablokovaný (kill switch).
 |---|---|
 | `host/main.go` | pomocník `mantis-vpn.exe` (Go, bez závislostí) |
 | `host/profiles.go` | uložené profily: přidat, vybrat, přejmenovat, odebrat (testy: `go test` ve `vpn/host`) |
+| `host/queue.go` | fronta požadavků: vypnutí nebo jiný profil ukončí čekání na tunel, který neodpovídá |
 | `host/platform_*.go` | rozdíly systémů: umístění a ochrana profilů (Windows DPAPI, Linux práva souboru) |
 | `register-vpn.ps1` | zapíše pomocníka do registru (`HKCU\Software\Mozilla\NativeMessagingHosts\cz.mantis.vpn`) |
 

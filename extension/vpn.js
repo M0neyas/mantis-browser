@@ -26,7 +26,7 @@ const vpn = {
   connected: false, // tunel odpovídá
   killSwitch: true,
   blocked: false, // VPN zapnutá, ale neběží → provoz zablokovaný
-  busy: false,
+  busy: false, // právě se připojuje (u serveru, který neodpovídá, i desítky sekund)
   error: "",
   statusKnown: false, // pomocník už jednou odpověděl (nová karta pak nemusí volat pomocníka)
 };
@@ -70,7 +70,11 @@ function hostCall(message) {
 }
 
 let socksAuth = null; // { username, password } běžící wireproxy
-let changingProfile = false; // pomocník zastavil wireproxy kvůli jinému profilu
+let changingProfile = 0; // > 0: pomocník zastavil wireproxy kvůli jinému profilu
+let calls = 0; // rozdělané požadavky na pomocníka
+let wish = 0; // číslo posledního rozhodnutí uživatele – starší připojování už nic nezapne
+let markKnown;
+const vpnKnown = new Promise(resolve => { markKnown = resolve; }); // pomocník poprvé odpověděl
 
 // Chyba z pomocníka: errorCode → text vpnErr_<kód> v jazyce prohlížeče ($1 = errorArg),
 // neznámý kód → anglický text z pomocníka
@@ -82,6 +86,7 @@ function helperError(s) {
 function applyStatus(s) {
   vpn.hostAvailable = true;
   vpn.statusKnown = true;
+  markKnown();
   vpn.hasProfile = s.hasProfile;
   vpn.profiles = s.profiles || [];
   vpn.active = s.active || "";
@@ -296,44 +301,66 @@ function updateButton() {
 // ---------- Akce z okna ----------
 
 async function run(message, after) {
-  vpn.busy = true;
+  calls++;
   try {
     applyStatus(await hostCall(message));
     after?.();
   } catch (e) {
     vpn.hostAvailable = false;
     vpn.statusKnown = true; // pomocník chybí – nová karta se nemusí ptát znovu
+    markKnown();
     vpn.error = "";
     lost();
   } finally {
-    vpn.busy = false;
+    calls--;
     updateButton();
   }
 }
 
 async function start() {
+  const mine = ++wish;
+  vpn.busy = true;
   await run({ cmd: "start" }, () => {
-    if (vpn.running) {
+    if (vpn.running && mine === wish) {
       setEnabled(true);
     }
   });
+  if (mine === wish) {
+    vpn.busy = false;
+  }
+}
+
+// Stav pro okna: hned poslední známý, na pomocníka se čeká jen poprvé
+async function knownStatus() {
+  if (!vpn.statusKnown) {
+    await (calls ? vpnKnown : run({ cmd: "status" }));
+  }
 }
 
 // Přidat nebo vybrat profil a připojit se. Zapnutá VPN zůstává zapnutá, takže s kill
 // switchem je provoz mezi zastavením starého a spuštěním nového tunelu zablokovaný.
+// Vrátí se, jakmile je profil uložený/vybraný; připojování pokračuje (vpn.busy).
 async function changeProfile(message) {
-  changingProfile = true;
-  try {
-    await run(message);
-    if (vpn.hostAvailable && !vpn.error) {
-      await start();
+  const mine = ++wish;
+  vpn.busy = true;
+  changingProfile++;
+  await run(message);
+  if (mine === wish && vpn.hostAvailable && !vpn.error) {
+    start().finally(() => changingProfile--);
+    return;
+  }
+  changingProfile--;
+  if (mine === wish) {
+    vpn.busy = false;
+    if (vpn.running) {
+      setEnabled(true); // nový profil se neuložil a přerušil připojování toho původního
     }
-  } finally {
-    changingProfile = false;
   }
 }
 
 async function stop() {
+  wish++;
+  vpn.busy = false;
   setEnabled(false);
   await run({ cmd: "stop" });
 }
@@ -345,16 +372,24 @@ browser.runtime.onMessage.addListener(msg => (msg?.vpn ? handleVpnMessage(msg) :
 async function handleVpnMessage(msg) {
   switch (msg.vpn) {
     case "state":
-      await run({ cmd: "status" });
-      break;
-    case "peek":
-      // nová karta: známý stav bez volání pomocníka, jen poprvé po startu se zeptá
-      if (!vpn.statusKnown && !vpn.busy) {
+      // ověřit tunel; když už pomocník pracuje, další kontrolu do fronty nepřidávat
+      await knownStatus();
+      if (!calls) {
         await run({ cmd: "status" });
       }
       break;
+    case "peek":
+      await knownStatus();
+      break;
     case "toggle":
-      await (vpn.enabled ? stop() : start());
+      if (vpn.enabled || vpn.busy) {
+        await stop();
+      } else {
+        start(); // nečekat, stav si okno i nová karta průběžně zjišťují
+      }
+      break;
+    case "on":
+      start();
       break;
     case "off":
       await stop();
@@ -375,6 +410,8 @@ async function handleVpnMessage(msg) {
     case "removeProfile":
       // vybraný profil: VPN se vypne; jiný se jen smaže a VPN běží dál
       if (msg.id === vpn.active) {
+        wish++;
+        vpn.busy = false;
         setEnabled(false);
       }
       await run({ cmd: "removeProfile", id: msg.id });
@@ -387,7 +424,7 @@ async function handleVpnMessage(msg) {
 // spadlou VPN (zablokovaný provoz) zkusí znovu spustit
 browser.alarms.create("mantis-vpn-status", { periodInMinutes: 1 });
 browser.alarms.onAlarm.addListener(alarm => {
-  if (alarm.name !== "mantis-vpn-status" || !vpn.enabled || vpn.busy) {
+  if (alarm.name !== "mantis-vpn-status" || !vpn.enabled || calls) {
     return;
   }
   run({ cmd: vpn.blocked && vpn.hasProfile ? "start" : "status" });
@@ -404,6 +441,9 @@ browser.alarms.onAlarm.addListener(alarm => {
   }
   await vpnLoaded;
   await run({ cmd: "status" });
+  if (wish) {
+    return; // uživatel už mezitím rozhodl sám
+  }
   if (startWanted && vpn.hasProfile) {
     await start();
   } else if (vpn.enabled && !vpn.hasProfile) {

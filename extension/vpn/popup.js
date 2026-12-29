@@ -20,6 +20,7 @@ function showError(text) {
 
 function render(s) {
   last = s;
+  $("loading").hidden = true;
   const saved = s.hasProfile || s.profiles.length > 0;
   const showProfile = s.hostAvailable && (!saved || adding);
   $("no-host").hidden = s.hostAvailable;
@@ -30,57 +31,45 @@ function render(s) {
   renderHeader(s);
   renderProfiles(s);
 
-  $("toggle").checked = s.enabled;
-  $("toggle").disabled = s.busy || !s.hasProfile;
-  $("toggle-label").textContent = t(s.enabled ? "common_on" : "common_off");
+  const on = s.enabled || s.busy;
+  $("toggle").checked = on;
+  $("toggle").disabled = !s.hasProfile;
+  $("toggle-label").textContent = t(on ? "common_on" : "common_off");
   const routed = { all: "vpn_routedAll", only: "vpn_routedOnly", except: "vpn_routedExcept" };
   $("state").textContent = t(
-    !s.enabled
-      ? "vpn_stateDirect"
-      : s.blocked
-        ? "vpn_stateBlocked"
-        : s.connected
-          ? routed[s.routing] || routed.all
-          : "vpn_stateNoResponse"
+    s.busy
+      ? "vpn_stateConnecting"
+      : !s.enabled
+        ? "vpn_stateDirect"
+        : s.blocked
+          ? "vpn_stateBlocked"
+          : s.connected
+            ? routed[s.routing] || routed.all
+            : "vpn_stateNoResponse"
   );
 
   showError(s.error);
-  document.body.dataset.vpn = !s.hostAvailable || !s.hasProfile || !s.enabled
+  document.body.dataset.vpn = !s.hostAvailable || !s.hasProfile || !on
     ? "off"
     : s.busy ? "waiting" : s.blocked ? "blocked" : s.connected ? "on" : "waiting";
 }
 
-let pending = 0; // rozdělané požadavky z okna
-
 async function send(message) {
-  pending++;
-  try {
-    const s = await browser.runtime.sendMessage(message);
-    render(s);
-    return s;
-  } finally {
-    pending--;
-  }
+  const s = await browser.runtime.sendMessage(message);
+  render(s);
+  return s;
 }
 
-// Stav se mění i bez okna (VPN se po startu prohlížeče teprve připojuje, spadne, obnoví se).
-// Překreslit jen při změně a ne pod rukama: při psaní ani během vlastního požadavku.
+// Stav se mění i bez okna (VPN se připojuje, spadne, obnoví se). Ptá se jen rozšíření, ne pomocníka,
+// takže odpověď je hned. Překreslit jen při změně a ne pod rukama při psaní.
 async function refresh() {
-  const idle = () => last && !pending && !renaming && $("profile").hidden;
+  const idle = () => last && !renaming && $("profile").hidden;
   if (!idle()) {
     return;
   }
   const s = await browser.runtime.sendMessage({ vpn: "peek" });
   if (idle() && JSON.stringify(s) !== JSON.stringify(last)) {
     render(s);
-  }
-}
-
-// Připojení trvá i pár sekund: hned ukázat, že se něco děje, a nepustit další klikání
-function waitFor() {
-  document.body.dataset.vpn = "waiting";
-  for (const el of document.querySelectorAll("#main button, #toggle")) {
-    el.disabled = true;
   }
 }
 
@@ -148,10 +137,10 @@ function profileRow(s, p) {
     pick.append(endpoint);
   }
   pick.addEventListener("click", () => {
-    if (isActive && s.enabled && s.connected) {
-      return; // už je připojený
+    if (isActive && (s.busy || (s.enabled && s.connected))) {
+      return; // už je připojený nebo se připojuje
     }
-    waitFor();
+    document.body.dataset.vpn = "waiting";
     document.querySelector(".pick[aria-current]")?.removeAttribute("aria-current");
     pick.setAttribute("aria-current", "true");
     send({ vpn: "selectProfile", id: p.id });
@@ -170,9 +159,6 @@ function profileRow(s, p) {
       }
     })
   );
-  for (const b of li.children) {
-    b.disabled = s.busy;
-  }
   return li;
 }
 
@@ -217,8 +203,6 @@ function renderProfiles(s) {
     return; // nepřepsat rozepsaný název
   }
   $("profiles").replaceChildren(...s.profiles.map(p => profileRow(s, p)));
-  $("add").disabled = s.busy;
-  $("routing").disabled = false;
 }
 
 // ---------- Nový profil ----------
@@ -303,16 +287,15 @@ $("file").addEventListener("change", () => {
   }
 });
 
-$("cancel").addEventListener("click", async () => {
+$("cancel").addEventListener("click", () => {
   adding = false;
-  render(await send({ vpn: "state" }));
+  render(last);
 });
 
 // ---------- Zapnutí / vypnutí ----------
 
 $("toggle").addEventListener("change", () => {
-  waitFor();
-  send({ vpn: "toggle" });
+  send({ vpn: $("toggle").checked ? "on" : "off" });
 });
 $("unblock-btn").addEventListener("click", () => send({ vpn: "off" }));
 
@@ -323,10 +306,14 @@ $("routing").addEventListener("click", () => {
   }
 });
 
-$("add").addEventListener("click", async () => {
+$("add").addEventListener("click", () => {
   adding = true;
-  render(await send({ vpn: "state" }));
+  render(last);
 });
 
-send({ vpn: "state" });
-setInterval(refresh, 1000);
+// Nejdřív známý stav, ověření tunelu na pozadí: když neodpovídá, trvá několik sekund
+send({ vpn: "peek" }).then(async () => {
+  setInterval(refresh, 1000);
+  await browser.runtime.sendMessage({ vpn: "state" });
+  refresh();
+});
