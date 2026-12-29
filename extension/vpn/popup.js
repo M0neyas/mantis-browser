@@ -50,10 +50,30 @@ function render(s) {
     : s.busy ? "waiting" : s.blocked ? "blocked" : s.connected ? "on" : "waiting";
 }
 
+let pending = 0; // rozdělané požadavky z okna
+
 async function send(message) {
-  const s = await browser.runtime.sendMessage(message);
-  render(s);
-  return s;
+  pending++;
+  try {
+    const s = await browser.runtime.sendMessage(message);
+    render(s);
+    return s;
+  } finally {
+    pending--;
+  }
+}
+
+// Stav se mění i bez okna (VPN se po startu prohlížeče teprve připojuje, spadne, obnoví se).
+// Překreslit jen při změně a ne pod rukama: při psaní ani během vlastního požadavku.
+async function refresh() {
+  const idle = () => last && !pending && !renaming && $("profile").hidden;
+  if (!idle()) {
+    return;
+  }
+  const s = await browser.runtime.sendMessage({ vpn: "peek" });
+  if (idle() && JSON.stringify(s) !== JSON.stringify(last)) {
+    render(s);
+  }
 }
 
 // Připojení trvá i pár sekund: hned ukázat, že se něco děje, a nepustit další klikání
@@ -309,3 +329,4 @@ $("add").addEventListener("click", async () => {
 });
 
 send({ vpn: "state" });
+setInterval(refresh, 1000);
