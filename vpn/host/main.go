@@ -5,6 +5,7 @@
 // Prohlížeč ho spustí, když rozšíření Mantis otevře spojení, a ukončí ho
 // se zavřením prohlížeče. Pomocník:
 //   - uloží WireGuard profil z okna VPN do %LOCALAPPDATA%\mantis\vpn\wg.conf.dpapi
+//     (Linux: ~/.local/share/mantis/vpn/wg.conf); víc profilů viz profiles.go
 //   - spustí/zastaví wireproxy (WireGuard → SOCKS5 proxy na 127.0.0.1:25344)
 //   - hlásí stav (profil, běží, tunel odpovídá)
 //
@@ -14,6 +15,7 @@
 //     stejném počítači) a leží v Local, ne v Roaming – ten se na firemních počítačích
 //     kopíruje na server a berou ho zálohy. wireproxy potřebuje konfiguraci jako soubor:
 //     ten vzniká jen na dobu spuštění a hned potom se smaže.
+//   - Na Linuxu profil chrání práva souboru (0600), viz platform_linux.go.
 //   - SOCKS5 proxy chrání náhodné jméno a heslo vygenerované při každém spuštění
 //     (dostane je jen rozšíření Mantis) – tunel nemůže použít jiný program.
 //   - Informační HTTP rozhraní wireproxy (-i) se nespouští (prozrazovalo by
@@ -39,34 +41,35 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
-	"unsafe"
 )
 
 const (
-	socksAddr      = "127.0.0.1:25344"
-	fallbackProbe  = "1.1.1.1:443" // když profil nemá DNS server
-	createNoWindow = 0x08000000
+	socksAddr     = "127.0.0.1:25344"
+	fallbackProbe = "1.1.1.1:443" // když profil nemá DNS server
 )
 
 type request struct {
 	Cmd  string `json:"cmd"`
 	Conf string `json:"conf,omitempty"`
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name,omitempty"`
 }
 
 type status struct {
-	OK         bool   `json:"ok"`
-	Error      string `json:"error,omitempty"`
-	ErrorCode  string `json:"errorCode,omitempty"` // text v jazyce prohlížeče dohledá vpn.js (vpnErr_<kód>)
-	ErrorArg   string `json:"errorArg,omitempty"`
-	HasProfile bool   `json:"hasProfile"`
-	Endpoint   string `json:"endpoint,omitempty"`
-	Running    bool   `json:"running"`
-	Connected  bool   `json:"connected"`
-	Proxy      string `json:"proxy"`
-	SocksUser  string `json:"socksUser,omitempty"`
-	SocksPass  string `json:"socksPass,omitempty"`
+	OK         bool          `json:"ok"`
+	Error      string        `json:"error,omitempty"`
+	ErrorCode  string        `json:"errorCode,omitempty"` // text v jazyce prohlížeče dohledá vpn.js (vpnErr_<kód>)
+	ErrorArg   string        `json:"errorArg,omitempty"`
+	HasProfile bool          `json:"hasProfile"`
+	Endpoint   string        `json:"endpoint,omitempty"`
+	Active     string        `json:"active,omitempty"` // id vybraného profilu
+	Profiles   []profileInfo `json:"profiles"`
+	Running    bool          `json:"running"`
+	Connected  bool          `json:"connected"`
+	Proxy      string        `json:"proxy"`
+	SocksUser  string        `json:"socksUser,omitempty"`
+	SocksPass  string        `json:"socksPass,omitempty"`
 }
 
 // Chyba pro uživatele: kód (+ hodnota) přeloží rozšíření, text je anglická záloha
@@ -85,86 +88,54 @@ var (
 	socksUser string
 	socksPass string
 	probeAddr = fallbackProbe
-	dataDir   = filepath.Join(os.Getenv("LOCALAPPDATA"), "mantis", "vpn")
-	wgPath    = filepath.Join(dataDir, "wg.conf.dpapi")
 	runPath   = filepath.Join(dataDir, "wireproxy.conf")
-	// sestavení 1–2 ukládala profil nešifrovaně do Roaming
-	legacyDir = filepath.Join(os.Getenv("APPDATA"), "mantis", "vpn")
 )
 
-// ---------- Šifrování profilu (Windows DPAPI) ----------
+// ---------- Uložený profil (protect/unprotect: platform_*.go) ----------
 
-var (
-	crypt32           = syscall.NewLazyDLL("crypt32.dll")
-	kernel32          = syscall.NewLazyDLL("kernel32.dll")
-	procProtectData   = crypt32.NewProc("CryptProtectData")
-	procUnprotectData = crypt32.NewProc("CryptUnprotectData")
-	procLocalFree     = kernel32.NewProc("LocalFree")
-	dpapiEntropy      = []byte("cz.mantis.vpn")
-)
+// Vybraný profil (wgPath); všechny uložené spravuje profiles.go
+func loadProfile() (string, error) { return loadFile(wgPath) }
 
-const cryptprotectUIForbidden = 0x1
+func saveProfile(conf string) error { return saveFile(wgPath, conf) }
 
-type dataBlob struct {
-	size uint32
-	data *byte
-}
-
-func newBlob(b []byte) *dataBlob {
-	if len(b) == 0 {
-		return &dataBlob{}
-	}
-	return &dataBlob{size: uint32(len(b)), data: &b[0]}
-}
-
-// CryptProtectData i CryptUnprotectData mají stejné parametry:
-// (vstup, popis, entropie, rezervováno, výzva, příznaky, výstup)
-func dpapi(proc *syscall.LazyProc, in []byte) ([]byte, error) {
-	if len(in) == 0 {
-		return nil, errors.New("empty data")
-	}
-	var out dataBlob
-	r, _, err := proc.Call(
-		uintptr(unsafe.Pointer(newBlob(in))), 0,
-		uintptr(unsafe.Pointer(newBlob(dpapiEntropy))), 0, 0,
-		cryptprotectUIForbidden, uintptr(unsafe.Pointer(&out)))
-	if r == 0 {
-		return nil, err
-	}
-	defer procLocalFree.Call(uintptr(unsafe.Pointer(out.data)))
-	return append([]byte(nil), unsafe.Slice(out.data, out.size)...), nil
-}
-
-func loadProfile() (string, error) {
-	enc, err := os.ReadFile(wgPath)
+func loadFile(path string) (string, error) {
+	enc, err := os.ReadFile(path)
 	if err != nil {
 		return "", fail("noProfile", "", "no VPN profile is saved")
 	}
-	plain, err := dpapi(procUnprotectData, enc)
+	plain, err := unprotect(enc)
 	if err != nil {
 		return "", fail("profileDecrypt", "", "the VPN profile cannot be decrypted (different user or computer?) - add it again")
 	}
 	return string(plain), nil
 }
 
-func saveProfile(conf string) error {
-	enc, err := dpapi(procProtectData, []byte(conf))
+func saveFile(path, conf string) error {
+	enc, err := protect([]byte(conf))
 	if err != nil {
 		return fail("profileEncrypt", err.Error(), "the VPN profile could not be encrypted: "+err.Error())
 	}
-	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+	return writeFile(path, enc)
+}
+
+// Zápis přes dočasný soubor: při pádu zůstane celý starý, nebo celý nový
+func writeFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	tmp := wgPath + ".part"
-	if err := os.WriteFile(tmp, enc, 0o600); err != nil {
+	tmp := path + ".part"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, wgPath)
+	return os.Rename(tmp, path)
 }
 
 // Nešifrovaný profil ze starší verze → zašifrovat do nového místa, starý smazat.
 // Když zašifrování selže, starý soubor zůstane a zkusí se to příště.
 func migrate() {
+	if legacyDir == "" {
+		return
+	}
 	old := filepath.Join(legacyDir, "wg.conf")
 	if data, err := os.ReadFile(old); err == nil {
 		if _, e := os.Stat(wgPath); os.IsNotExist(e) {
@@ -312,6 +283,7 @@ func current() status {
 			s.Endpoint = endpoint(conf)
 		}
 	}
+	s.Profiles, s.Active = listProfiles()
 	s.Running = running()
 	if s.Running {
 		s.Connected = connected()
@@ -330,9 +302,9 @@ func start() error {
 		return err
 	}
 	exe, _ := os.Executable()
-	wireproxy := filepath.Join(filepath.Dir(exe), "wireproxy.exe")
+	wireproxy := filepath.Join(filepath.Dir(exe), wireproxyName)
 	if _, err := os.Stat(wireproxy); err != nil {
-		return fail("noWireproxy", "", "wireproxy.exe is missing next to mantis-vpn.exe")
+		return fail("noWireproxy", "", wireproxyName+" is missing next to the VPN helper")
 	}
 	user, err := randomToken()
 	if err != nil {
@@ -352,7 +324,7 @@ func start() error {
 	// (tunel odpovídá, vypršel čas, nebo wireproxy skončila)
 	defer os.Remove(runPath)
 	cmd := exec.Command(wireproxy, "-s", "-c", runPath)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	prepareCmd(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -394,16 +366,13 @@ func handle(req request) status {
 	switch req.Cmd {
 	case "status":
 	case "setProfile":
-		if err = validate(req.Conf); err == nil {
-			stop()
-			err = saveProfile(req.Conf)
-		}
+		err = addProfile(req.Name, req.Conf)
+	case "selectProfile":
+		err = selectProfile(req.ID)
+	case "renameProfile":
+		err = renameProfile(req.ID, req.Name)
 	case "removeProfile":
-		stop()
-		os.Remove(runPath)
-		if e := os.Remove(wgPath); e != nil && !os.IsNotExist(e) {
-			err = e
-		}
+		err = removeProfile(req.ID)
 	case "start":
 		err = start()
 	case "stop":
@@ -452,6 +421,7 @@ func write(w io.Writer, s status) error {
 
 func main() {
 	migrate()
+	reconcile()        // chybu (profil nejde rozšifrovat) ukáže start
 	os.Remove(runPath) // zbytek po pádu
 	in := bufio.NewReader(os.Stdin)
 	for {

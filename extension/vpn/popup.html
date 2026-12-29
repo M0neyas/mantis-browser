@@ -25,11 +25,12 @@
     </div>
   </section>
 
-  <!-- Přidání / změna profilu -->
+  <!-- Přidání profilu -->
   <section id="profile" hidden>
     <p data-i18n-html="vpn_profileIntro"></p>
     <p class="hint" data-i18n="vpn_onlyWireguard"></p>
     <textarea id="conf" spellcheck="false" data-i18n-placeholder="vpn_confPlaceholder"></textarea>
+    <input id="name" type="text" maxlength="60" autocomplete="off" data-i18n-placeholder="vpn_namePlaceholder" data-i18n-aria-label="vpn_profileName">
     <input id="file" type="file" accept=".conf,text/plain" hidden>
     <div class="row">
       <button id="load" type="button" class="link" data-i18n="vpn_loadFile"></button>
@@ -47,10 +48,10 @@
       <span id="toggle-label" data-i18n="common_off"></span>
     </label>
     <p id="state" class="hint"></p>
+    <ul id="profiles" data-i18n-aria-label="vpn_profiles"></ul>
     <div class="row">
-      <button id="change" type="button" class="link" data-i18n="vpn_changeProfile"></button>
+      <button id="add" type="button" class="link" data-i18n="vpn_addProfile"></button>
       <button id="routing" type="button" class="link" data-i18n="vpn_routingLink"></button>
-      <button id="remove" type="button" class="link danger" data-i18n="vpn_removeProfile"></button>
     </div>
   </section>
 

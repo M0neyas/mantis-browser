@@ -71,7 +71,10 @@ h1 {
 }
 
 #endpoint {
+  overflow: hidden;
   margin-left: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--rail-muted);
   font-size: 12px;
 }
@@ -87,19 +90,28 @@ code {
   font: 12px var(--font-mono);
 }
 
-textarea {
+textarea,
+input[type="text"] {
+  box-sizing: border-box;
   width: 100%;
-  height: 150px;
   padding: 8px 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--sunken);
   color: var(--fg);
-  font: 11.5px/1.4 var(--font-mono);
-  resize: vertical;
+  font: inherit;
   outline: none;
 }
 
+textarea {
+  height: 150px;
+  font: 11.5px/1.4 var(--font-mono);
+  resize: vertical;
+}
+
+#name { margin-top: 6px; }
+
+input[type="text"]:focus,
 textarea:focus,
 textarea.drag {
   border-color: var(--accent-edge);
@@ -141,7 +153,73 @@ button.link {
 }
 
 button.link:hover { text-decoration: underline; }
-button.danger { color: var(--danger); margin-left: auto; }
+
+/* ---------- Uložené profily ---------- */
+
+#profiles {
+  max-height: 260px;
+  margin: 0 0 10px;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  list-style: none;
+}
+
+#profiles:empty { display: none; }
+
+#profiles li {
+  display: flex;
+  align-items: stretch;
+}
+
+#profiles li + li { border-top: 1px solid var(--line-soft); }
+
+.pick {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: none;
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--fg);
+  text-align: start;
+}
+
+.pick > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick[aria-current] { border-left-color: var(--accent-edge); background: var(--accent-soft); }
+.pick:not([aria-current]) b { font-weight: 500; }
+
+button.icon {
+  width: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+}
+
+button.icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(.pick:not([aria-current]), button.icon):hover:enabled { background: var(--hover); }
+button.icon.remove:hover:enabled { color: var(--danger); }
+:is(.pick, button.icon):focus-visible { outline: 2px solid var(--accent-edge); outline-offset: -2px; }
+#rename { margin: 4px; }
 
 /* ---------- Přepínač ---------- */
 

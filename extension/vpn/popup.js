@@ -1,11 +1,13 @@
-// Okno VPN: přidání profilu, zapnutí/vypnutí, stav. Logika je ve vpn.js.
+// Okno VPN: uložené profily, zapnutí/vypnutí, stav. Logika je ve vpn.js.
 /* global t, applyI18n */
 
 applyI18n();
 
 const $ = id => document.getElementById(id);
 const inTab = new URLSearchParams(location.search).has("tab");
-let editing = false;
+let adding = false; // formulář pro nový profil
+let renaming = ""; // id profilu, který se právě přejmenovává
+let last = null; // poslední stav z vpn.js
 
 if (inTab) {
   document.body.classList.add("tab");
@@ -17,16 +19,19 @@ function showError(text) {
 }
 
 function render(s) {
-  const showProfile = s.hostAvailable && (!s.hasProfile || editing);
+  last = s;
+  const saved = s.hasProfile || s.profiles.length > 0;
+  const showProfile = s.hostAvailable && (!saved || adding);
   $("no-host").hidden = s.hostAvailable;
   $("unblock").hidden = s.hostAvailable || !s.enabled;
   $("profile").hidden = !showProfile;
   $("main").hidden = !s.hostAvailable || showProfile;
-  $("cancel").hidden = !s.hasProfile;
-  $("endpoint").textContent = s.hasProfile ? s.endpoint : "";
+  $("cancel").hidden = !saved;
+  renderHeader(s);
+  renderProfiles(s);
 
   $("toggle").checked = s.enabled;
-  $("toggle").disabled = s.busy;
+  $("toggle").disabled = s.busy || !s.hasProfile;
   $("toggle-label").textContent = t(s.enabled ? "common_on" : "common_off");
   const routed = { all: "vpn_routedAll", only: "vpn_routedOnly", except: "vpn_routedExcept" };
   $("state").textContent = t(
@@ -46,12 +51,157 @@ function render(s) {
 }
 
 async function send(message) {
-  const s = await browser.runtime.sendMessage({ vpn: message.vpn, conf: message.conf });
+  const s = await browser.runtime.sendMessage(message);
   render(s);
   return s;
 }
 
-// ---------- Profil ----------
+// Připojení trvá i pár sekund: hned ukázat, že se něco děje, a nepustit další klikání
+function waitFor() {
+  document.body.dataset.vpn = "waiting";
+  for (const el of document.querySelectorAll("#main button, #toggle")) {
+    el.disabled = true;
+  }
+}
+
+// ---------- Uložené profily ----------
+
+function profileLabel(p) {
+  return p.name || p.endpoint || t("vpn_unnamedProfile");
+}
+
+function renderHeader(s) {
+  const active = s.profiles.find(p => p.id === s.active);
+  $("endpoint").textContent = active ? profileLabel(active) : s.endpoint;
+  $("endpoint").title = s.endpoint;
+}
+
+// Kreslené ikony: znaky ✎ a ✕ v některých písmech chybí
+const ICONS = {
+  rename: "M11.2 2.3l2.5 2.5L5.5 13H3v-2.5z",
+  remove: "M4 4l8 8M12 4l-8 8",
+};
+
+function icon(name) {
+  const SVG = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
+function iconButton(name, label, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `icon ${name}`;
+  b.append(icon(name));
+  b.title = label;
+  b.setAttribute("aria-label", label);
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function profileRow(s, p) {
+  const li = document.createElement("li");
+  const isActive = p.id === s.active;
+  const label = profileLabel(p);
+  if (p.id === renaming) {
+    li.append(renameField(p));
+    return li;
+  }
+  const pick = document.createElement("button");
+  pick.type = "button";
+  pick.className = "pick";
+  if (isActive) {
+    pick.setAttribute("aria-current", "true");
+  }
+  const name = document.createElement("b");
+  name.textContent = label;
+  pick.append(name);
+  if (p.endpoint && p.endpoint !== label) {
+    const endpoint = document.createElement("span");
+    endpoint.className = "hint";
+    endpoint.textContent = p.endpoint;
+    pick.append(endpoint);
+  }
+  pick.addEventListener("click", () => {
+    if (isActive && s.enabled && s.connected) {
+      return; // už je připojený
+    }
+    waitFor();
+    document.querySelector(".pick[aria-current]")?.removeAttribute("aria-current");
+    pick.setAttribute("aria-current", "true");
+    send({ vpn: "selectProfile", id: p.id });
+  });
+  li.append(
+    pick,
+    iconButton("rename", t("vpn_renameProfile", label), () => {
+      renaming = p.id;
+      render(last);
+      $("rename").select();
+    }),
+    iconButton("remove", t("vpn_removeProfile", label), () => {
+      const question = isActive && s.enabled ? "vpn_confirmRemoveActive" : "vpn_confirmRemove";
+      if (confirm(t(question, label))) {
+        send({ vpn: "removeProfile", id: p.id });
+      }
+    })
+  );
+  for (const b of li.children) {
+    b.disabled = s.busy;
+  }
+  return li;
+}
+
+// Enter nebo kliknutí jinam uloží, Esc zruší
+function renameField(p) {
+  const input = document.createElement("input");
+  input.type = "text";
+  input.id = "rename";
+  input.maxLength = 60;
+  input.value = p.name;
+  input.placeholder = p.endpoint;
+  input.setAttribute("aria-label", t("vpn_profileName"));
+  const finish = save => {
+    if (renaming !== p.id) {
+      return; // odebrání pole z okna vyvolá ještě blur
+    }
+    renaming = "";
+    const name = input.value.trim();
+    const changed = save && name !== p.name;
+    if (changed) {
+      p.name = name;
+    }
+    // jen tento řádek: překreslení celého seznamu by zahodilo kliknutí, které pole opustilo
+    input.closest("li").replaceWith(profileRow(last, p));
+    if (changed) {
+      browser.runtime.sendMessage({ vpn: "renameProfile", id: p.id, name })
+        .then(s => (s.error ? render(s) : renderHeader(s)));
+    }
+  };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault(); // Esc by jinak zavřel celé okno
+      finish(e.key === "Enter");
+    }
+  });
+  input.addEventListener("blur", () => finish(true));
+  return input;
+}
+
+function renderProfiles(s) {
+  if (renaming && $("rename") && s.profiles.some(p => p.id === renaming)) {
+    return; // nepřepsat rozepsaný název
+  }
+  $("profiles").replaceChildren(...s.profiles.map(p => profileRow(s, p)));
+  $("add").disabled = s.busy;
+  $("routing").disabled = false;
+}
+
+// ---------- Nový profil ----------
 
 // OpenVPN (.ovpn): „remote …“ + „client“ nebo <ca>
 function looksLikeOpenVpn(text) {
@@ -69,6 +219,7 @@ async function readFile(file) {
     return;
   }
   $("conf").value = await file.text();
+  $("name").value = file.name.replace(/\.(conf|txt)$/i, "").slice(0, 60);
   showError("");
 }
 
@@ -84,15 +235,16 @@ $("save").addEventListener("click", async () => {
   }
   $("save").disabled = true;
   $("save").textContent = t("vpn_connecting");
-  editing = false;
-  const s = await send({ vpn: "setProfile", conf });
+  adding = false;
+  const s = await send({ vpn: "setProfile", conf, name: $("name").value.trim() });
   $("save").disabled = false;
   $("save").textContent = t("vpn_saveConnect");
   if (s.error) {
-    editing = true;
+    adding = true;
     render(s);
   } else {
     $("conf").value = "";
+    $("name").value = "";
     if (inTab) {
       window.close();
     }
@@ -132,14 +284,14 @@ $("file").addEventListener("change", () => {
 });
 
 $("cancel").addEventListener("click", async () => {
-  editing = false;
+  adding = false;
   render(await send({ vpn: "state" }));
 });
 
 // ---------- Zapnutí / vypnutí ----------
 
 $("toggle").addEventListener("change", () => {
-  document.body.dataset.vpn = "waiting"; // hned ukázat, že se něco děje (start trvá i pár sekund)
+  waitFor();
   send({ vpn: "toggle" });
 });
 $("unblock-btn").addEventListener("click", () => send({ vpn: "off" }));
@@ -151,15 +303,9 @@ $("routing").addEventListener("click", () => {
   }
 });
 
-$("change").addEventListener("click", async () => {
-  editing = true;
+$("add").addEventListener("click", async () => {
+  adding = true;
   render(await send({ vpn: "state" }));
-});
-
-$("remove").addEventListener("click", async () => {
-  if (confirm(t("vpn_confirmRemove"))) {
-    await send({ vpn: "removeProfile" });
-  }
 });
 
 send({ vpn: "state" });

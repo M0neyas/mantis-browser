@@ -13,7 +13,7 @@ komerční poskytovatelé (Mullvad, Proton VPN, …), vlastní server.
 tlačítko VPN (rozšíření Mantis, extension/vpn.js)
   │  native messaging (cz.mantis.vpn)
   ▼
-mantis-vpn.exe (vpn/host)  ── uloží profil zašifrovaný do %LOCALAPPDATA%\mantis\vpn
+mantis-vpn.exe (vpn/host)  ── uloží profily zašifrované do %LOCALAPPDATA%\mantis\vpn
   │  spustí / zastaví
   ▼
 wireproxy.exe  ── WireGuard tunel → SOCKS5 proxy 127.0.0.1:25344
@@ -22,7 +22,11 @@ wireproxy.exe  ── WireGuard tunel → SOCKS5 proxy 127.0.0.1:25344
 
 - Pomocník se spustí s prvním použitím VPN a skončí se zavřením prohlížeče
   (i s wireproxy). Žádná služba ani úloha na pozadí.
-- **Klíče z profilu zůstávají jen v `%LOCALAPPDATA%\mantis\vpn\wg.conf.dpapi`** –
+- **Profilů může být víc** (až 50). Každý je v `profiles\<id>.conf.dpapi`, názvy a výběr
+  v `profiles.json` (bez klíčů). `wg.conf.dpapi` je kopie vybraného profilu, ze které se
+  VPN spouští – jediné, co znají starší verze pomocníka, takže přechod mezi verzemi
+  žádný profil neztratí.
+- **Klíče z profilů zůstávají jen v `%LOCALAPPDATA%\mantis\vpn`** –
   neposílají se zpět do prohlížeče, nejsou v repozitáři ani v buildu.
 - **Profil je zašifrovaný přes Windows DPAPI**: rozšifrovat ho jde jen pod stejným
   účtem Windows na stejném počítači – zkopírovaný soubor (záloha, jiný disk) je
@@ -56,6 +60,8 @@ wireproxy.exe  ── WireGuard tunel → SOCKS5 proxy 127.0.0.1:25344
 3. Vložit obsah souboru `.conf` (nebo ho přetáhnout do okna,
    případně „Načíst ze souboru…“) → **Uložit a připojit**.
 4. Dál už jen přepínač Zapnuto / Vypnuto. Stav si prohlížeč pamatuje.
+5. Další profil: **Přidat profil…**. Kliknutí na profil v seznamu ho vybere a připojí,
+   tužka ho přejmenuje, křížek odebere.
 
 Ikona: šedý obrys = vypnuto, zelený štít = připojeno, oranžový = zapnuto,
 ale tunel neodpovídá, nebo VPN spadla a provoz je zablokovaný (kill switch).
@@ -65,6 +71,8 @@ ale tunel neodpovídá, nebo VPN spadla a provoz je zablokovaný (kill switch).
 | Soubor | Co dělá |
 |---|---|
 | `host/main.go` | pomocník `mantis-vpn.exe` (Go, bez závislostí) |
+| `host/profiles.go` | uložené profily: přidat, vybrat, přejmenovat, odebrat (testy: `go test` ve `vpn/host`) |
+| `host/platform_*.go` | rozdíly systémů: umístění a ochrana profilů (Windows DPAPI, Linux práva souboru) |
 | `register-vpn.ps1` | zapíše pomocníka do registru (`HKCU\Software\Mozilla\NativeMessagingHosts\cz.mantis.vpn`) |
 
 Build (`scripts/package-vpn.sh`, volá ho `build.sh`): pomocník se zkompiluje

@@ -18,6 +18,8 @@ const DIRECT = { type: "direct" };
 const vpn = {
   hostAvailable: true,
   hasProfile: false,
+  profiles: [], // uložené profily: { id, name, endpoint } – klíče zná jen pomocník
+  active: "", // id vybraného profilu
   endpoint: "",
   enabled: false, // provoz má jít přes VPN (přání uživatele)
   running: false, // wireproxy běží
@@ -68,7 +70,7 @@ function hostCall(message) {
 }
 
 let socksAuth = null; // { username, password } běžící wireproxy
-let changingProfile = false; // pomocník zastavil wireproxy kvůli novému profilu
+let changingProfile = false; // pomocník zastavil wireproxy kvůli jinému profilu
 
 // Chyba z pomocníka: errorCode → text vpnErr_<kód> v jazyce prohlížeče ($1 = errorArg),
 // neznámý kód → anglický text z pomocníka
@@ -81,6 +83,8 @@ function applyStatus(s) {
   vpn.hostAvailable = true;
   vpn.statusKnown = true;
   vpn.hasProfile = s.hasProfile;
+  vpn.profiles = s.profiles || [];
+  vpn.active = s.active || "";
   vpn.endpoint = s.endpoint || "";
   vpn.error = s.ok ? "" : helperError(s);
   if (s.running && s.socksUser && s.socksPass) {
@@ -261,6 +265,11 @@ browser.webRequest.onErrorOccurred.addListener(
 
 // ---------- Tlačítko ----------
 
+// Název vybraného profilu, bez názvu adresa serveru
+function activeProfileName() {
+  return vpn.profiles.find(p => p.id === vpn.active)?.name || vpn.endpoint;
+}
+
 function updateButton() {
   let title;
   let icon = "icons/vpn-off.svg";
@@ -272,7 +281,7 @@ function updateButton() {
     title = t("vpn_titleBlocked");
     icon = "icons/vpn-warn.svg";
   } else if (vpn.enabled && vpn.connected) {
-    title = t("vpn_titleConnected", vpn.endpoint);
+    title = t("vpn_titleConnected", activeProfileName());
     icon = "icons/vpn-on.svg";
   } else if (vpn.enabled) {
     title = t("vpn_titleNoResponse");
@@ -310,6 +319,20 @@ async function start() {
   });
 }
 
+// Přidat nebo vybrat profil a připojit se. Zapnutá VPN zůstává zapnutá, takže s kill
+// switchem je provoz mezi zastavením starého a spuštěním nového tunelu zablokovaný.
+async function changeProfile(message) {
+  changingProfile = true;
+  try {
+    await run(message);
+    if (vpn.hostAvailable && !vpn.error) {
+      await start();
+    }
+  } finally {
+    changingProfile = false;
+  }
+}
+
 async function stop() {
   setEnabled(false);
   await run({ cmd: "stop" });
@@ -341,19 +364,20 @@ async function handleVpnMessage(msg) {
       await run({ cmd: vpn.hasProfile ? "start" : "status" });
       break;
     case "setProfile":
-      changingProfile = true;
-      try {
-        await run({ cmd: "setProfile", conf: msg.conf });
-        if (!vpn.error) {
-          await start();
-        }
-      } finally {
-        changingProfile = false;
-      }
+      await changeProfile({ cmd: "setProfile", conf: msg.conf, name: msg.name });
+      break;
+    case "selectProfile":
+      await changeProfile({ cmd: "selectProfile", id: msg.id });
+      break;
+    case "renameProfile":
+      await run({ cmd: "renameProfile", id: msg.id, name: msg.name });
       break;
     case "removeProfile":
-      setEnabled(false);
-      await run({ cmd: "removeProfile" });
+      // vybraný profil: VPN se vypne; jiný se jen smaže a VPN běží dál
+      if (msg.id === vpn.active) {
+        setEnabled(false);
+      }
+      await run({ cmd: "removeProfile", id: msg.id });
       break;
   }
   return { ...vpn, routing: vpnRouting.mode };

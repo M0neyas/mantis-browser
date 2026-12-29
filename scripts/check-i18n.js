@@ -79,7 +79,10 @@ for (const file of files) {
   for (const m of src.matchAll(/__MSG_(\w+)__/g)) used.add(m[1]);
 }
 // Kódy chyb VPN pomocníka (Go) → vpnErr_<kód>
-for (const m of fs.readFileSync("vpn/host/main.go", "utf8").matchAll(/fail\("(\w+)"/g)) used.add(`vpnErr_${m[1]}`);
+for (const file of fs.readdirSync("vpn/host").filter(f => f.endsWith(".go"))) {
+  const src = fs.readFileSync(path.join("vpn/host", file), "utf8");
+  for (const m of src.matchAll(/fail\("(\w+)"/g)) used.add(`vpnErr_${m[1]}`);
+}
 used.add("vpnErr_io"); // chyby bez kódu (soubory, registr)
 
 for (const key of used) {
