@@ -409,6 +409,10 @@ func handle(req request) status {
 		err = removeProfile(req.ID)
 	case "start":
 		err = start()
+	case "restart":
+		// zaseknutý tunel: nová wireproxy = nové spojení se serverem (jiný místní port)
+		stop()
+		err = start()
 	case "stop":
 		stop()
 	default:

@@ -45,10 +45,14 @@ wireproxy.exe  ── WireGuard tunel → SOCKS5 proxy 127.0.0.1:25344
   jinak `1.1.1.1:443`).
 - **Kill switch** (výchozí zapnuto, Nastavení Mantis → VPN): když je VPN zapnutá
   a pomocník nebo wireproxy spadne, provoz, který má jít přes VPN, se zablokuje
-  (místo aby šel napřímo) a přijde upozornění. Mantis zkouší VPN každou minutu
+  (místo aby šel napřímo) a přijde upozornění. Mantis zkouší VPN každých 30 sekund
   obnovit; napřímo provoz pustí až vypnutí VPN. Blokuje se i po spuštění prohlížeče,
   než se VPN připojí. `network.proxy.failover_direct` = false (`settings/mantis.cfg`)
   zabrání Firefoxu pouštět při výpadku proxy systémové požadavky napřímo.
+
+- **Zaseknutý tunel**: když tunel, který už fungoval, přestane odpovídat (typicky po
+  zapnutí jiné VPN v počítači), Mantis ho do minuty sám naváže znovu (`restart`).
+  Provoz mezitím nejde napřímo.
 
 ## Použití
 

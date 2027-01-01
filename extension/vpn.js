@@ -73,6 +73,9 @@ let socksAuth = null; // { username, password } běžící wireproxy
 let changingProfile = 0; // > 0: pomocník zastavil wireproxy kvůli jinému profilu
 let calls = 0; // rozdělané požadavky na pomocníka
 let wish = 0; // číslo posledního rozhodnutí uživatele – starší připojování už nic nezapne
+let answered = ""; // profil, jehož tunel už někdy odpověděl (kontrola tunelu u něj funguje)
+let recheck = null; // naplánované ověření, že se tunel opravdu zasekl
+let lastRestart = 0;
 let markKnown;
 const vpnKnown = new Promise(resolve => { markKnown = resolve; }); // pomocník poprvé odpověděl
 
@@ -97,6 +100,9 @@ function applyStatus(s) {
     vpn.connected = s.connected;
     vpn.blocked = false;
     socksAuth = { username: s.socksUser, password: s.socksPass };
+    if (vpn.connected) {
+      answered = vpn.active;
+    }
   } else {
     lost();
   }
@@ -199,11 +205,31 @@ function routeMatches(host, entry) {
   return host === entry || host.endsWith("." + entry);
 }
 
-function isSelected(host, cookieStoreId) {
-  return (
-    vpnRouting.sites.some(entry => routeMatches(host, entry)) ||
-    (!!cookieStoreId && vpnRouting.containers.includes(cookieStoreId))
-  );
+// (hostOf má sensitive.js a skripty na pozadí sdílejí jména)
+function routeHost(url) {
+  try {
+    const u = new URL(url);
+    return (u.hostname || new URL(u.origin).hostname).toLowerCase().replace(/^\[|\]$/g, ""); // blob: má jen origin
+  } catch (e) {
+    return "";
+  }
+}
+
+// Vybraný web = jeho adresy i všechno, co jeho stránka načítá odjinud (obrázky, video, API,
+// vložené rámy). Jinak by půlka stránky šla jinudy než zbytek: Plex by se přes VPN
+// nedostal na server v domácí síti, ověření Cloudflare by vidělo dvě různé IP adresy.
+function isSelected(info) {
+  if (info.cookieStoreId && vpnRouting.containers.includes(info.cookieStoreId)) {
+    return true;
+  }
+  const urls = [info.url];
+  if (info.type !== "main_frame") { // u nové stránky by to byla ta, ze které se na ni kliklo
+    urls.push(info.documentUrl || info.originUrl, ...(info.frameAncestors || []).map(f => f.url));
+  }
+  return urls.some(url => {
+    const host = url && routeHost(url);
+    return !!host && vpnRouting.sites.some(entry => routeMatches(host, entry));
+  });
 }
 
 // Do načtení stavu po startu prohlížeče se požadavky odloží, aby obnovené karty
@@ -228,20 +254,18 @@ function route(info) {
     return DIRECT;
   }
   const VPN = vpnProxy();
-  let host;
-  try {
-    host = new URL(info.url).hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  } catch (e) {
+  const host = routeHost(info.url);
+  if (!host) {
     return VPN;
   }
   if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
     return DIRECT;
   }
   if (vpnRouting.mode === "only") {
-    return isSelected(host, info.cookieStoreId) ? VPN : DIRECT;
+    return isSelected(info) ? VPN : DIRECT;
   }
   if (vpnRouting.mode === "except") {
-    return isSelected(host, info.cookieStoreId) ? DIRECT : VPN;
+    return isSelected(info) ? DIRECT : VPN;
   }
   return VPN;
 }
@@ -314,6 +338,35 @@ async function run(message, after) {
   } finally {
     calls--;
     updateButton();
+    if (stalled() && !recheck) {
+      recheck = setTimeout(revive, 10000);
+    }
+  }
+}
+
+// ---------- Zaseknutý tunel ----------
+// wireproxy drží jedno spojení se serverem po celou dobu běhu. Když se síť počítače přepne
+// (zapne se jiná VPN), může zůstat viset na staré cestě a samo se neobnoví; nové projde.
+// Proto tunel, který přestal odpovídat i na druhý pokus, navázat znovu – nejvýš jednou za
+// minutu. Provoz jde celou dobu do proxy, takže ani bez kill switche neodejde napřímo.
+
+// Jen když kontrola u profilu už někdy vyšla: u sítě, kde na ni nic neodpovídá,
+// VPN funguje a restart by zbytečně přerušil otevřená spojení.
+function stalled() {
+  return vpn.enabled && vpn.running && !vpn.connected && !vpn.busy && answered === vpn.active;
+}
+
+async function revive() {
+  try {
+    if (stalled() && !calls) {
+      await run({ cmd: "status" });
+    }
+    if (stalled() && !calls && navigator.onLine && Date.now() - lastRestart > 60000) {
+      lastRestart = Date.now();
+      await run({ cmd: "restart" });
+    }
+  } finally {
+    recheck = null; // dál hlídá pravidelná kontrola
   }
 }
 
@@ -421,8 +474,8 @@ async function handleVpnMessage(msg) {
 }
 
 // Průběžná kontrola, jestli tunel odpovídá (jen když je VPN zapnutá);
-// spadlou VPN (zablokovaný provoz) zkusí znovu spustit
-browser.alarms.create("mantis-vpn-status", { periodInMinutes: 1 });
+// spadlou VPN (zablokovaný provoz) zkusí znovu spustit, zaseknutou naváže znovu (revive)
+browser.alarms.create("mantis-vpn-status", { periodInMinutes: 0.5 });
 browser.alarms.onAlarm.addListener(alarm => {
   if (alarm.name !== "mantis-vpn-status" || !vpn.enabled || calls) {
     return;
